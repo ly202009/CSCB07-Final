@@ -1,0 +1,10 @@
+# Do not publish gcm cache stuff because it will break
+gcm.cache/
+
+# Also do not publish executables and object files
+*.exe
+*.o
+*.obj
+
+# Publish .out files for now since tests might be used
+# *.out
