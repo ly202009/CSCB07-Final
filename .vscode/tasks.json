@@ -3,6 +3,31 @@
     "tasks": [
         {
             "type": "shell",
+            "label": "C++20 Include Modules Build Task",
+            "command": "g++",
+            "args": [
+                "-std=c++20",
+                "-Wall",
+                "-O",
+                "-g",
+                "-MMD",
+                "-Werror=vla", // Forces warning vla to be error
+                "${file}",
+                "-o",
+                "${fileBasenameNoExtension}.exe"
+            ],
+            "options": {
+                "cwd": "${fileDirname}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc"],
+            "detail": "Directly works with #include and #ifndef"
+        },
+        {
+            "type": "shell",
             "label": "Precompile System Headers",
             "command": "$cached = if (Test-Path 'gcm.cache') { @(Get-ChildItem 'gcm.cache' -Filter '*.gcm' -Recurse | ForEach-Object { $_.BaseName }) } else { @() }; $missing = @(Get-Content '.vscode/headers.txt' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' -and $cached -notcontains $_ }); if ($missing.Count -gt 0) { Write-Host ('Precompiling missing headers: ' + ($missing -join ' ')); g++ -std=c++20 -fmodules-ts -c -x c++-system-header $missing } else { Write-Host 'All system headers already precompiled in gcm.cache.' }",
             "options": {
@@ -16,7 +41,7 @@
         },
         {
             "type": "shell",
-            "label": "C++20 Modules Build Task",
+            "label": "C++20 Import Modules Build Task",
             "command": "g++",
             "args": [
                 "-std=c++20",

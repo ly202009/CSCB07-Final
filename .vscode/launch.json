@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug C++ File",
+            "name": "Debug C++ File (include)",
             "type": "cppdbg",
             "request": "launch",
             // Added .exe extension for Windows binary lookup
@@ -13,7 +13,28 @@
             "environment": [],
             "externalConsole": false,
             "MIMode": "gdb",
-            "preLaunchTask": "C++20 Modules Build Task",
+            "preLaunchTask": "C++20 Import Modules Build Task",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreThis": true
+                }
+            ]
+        },
+        {
+            "name": "Debug C++ File (import)",
+            "type": "cppdbg",
+            "request": "launch",
+            // Added .exe extension for Windows binary lookup
+            "program": "${fileDirname}\\${fileBasenameNoExtension}.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${fileDirname}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "preLaunchTask": "C++20 Include Modules Build Task",
             "setupCommands": [
                 {
                     "description": "Enable pretty-printing for gdb",
