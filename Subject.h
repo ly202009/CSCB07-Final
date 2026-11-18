@@ -1,7 +1,6 @@
 #ifndef SUBJECT_H
 #define SUBJECT_H
 #include <vector>
-
 class Observer; // Forward declaration
 
 class Subject{
