@@ -8,14 +8,12 @@
 #include "Square.h"
 #include "MonopolyBlock.h"
 
-using namespace std;
-
 // Forward declarations
 class OwnableProperty;
 class Player;
 class RimCupManager;
 
-class Board : Subject{
+class Board : public Subject{
   std::vector<std::unique_ptr<Square>> squares;
   std::unordered_map<MonopolyBlock, std::vector<OwnableProperty*>> monopolyLookup;
   std::unordered_map<std::string, OwnableProperty*> propertyByName;
@@ -35,23 +33,27 @@ class Board : Subject{
     void sendPlayerTo(Player& p, int targetIndex, bool collectOSAP);
 
     // Returns true if each property in block is owned by owner.
-    bool isMonopolyOwned(MonopolyBlock block, const Player& owner);
+    bool isMonopolyOwned(MonopolyBlock block, const Player& owner) const;
 
     // Return the number of properties in block belonging to owner
-    int countOwnedInBlock(MonopolyBlock block, const Player& owner);
+    int countOwnedInBlock(MonopolyBlock block, const Player& owner) const;
 
     // Return true if anything on the block has improvements
-    bool hasMonopolyImprovements(MonopolyBlock block);
+    bool hasMonopolyImprovements(MonopolyBlock block) const;
 
-    // Get the Square at index of Board.squares in (0-39)
+    // Get the Square at index of Board squares in (0-39)
     Square& getSquare(int index);
-    const Square& getSquare(int index) const;
+    const Square& getSquare(int index) const; // We need this overload in order to allow constant references to use getSquare
 
-    // Get property by name
-    OwnableProperty& getProperty(const string& name);
+    // Returns true if ownable property with name exists on the board
+    bool hasProperty(const std::string& name) const;
+
+    // Get property of OwnableProperty with matching name
+    OwnableProperty& getProperty(const std::string& name);
+    const OwnableProperty& getProperty(const std::string& name) const;
     
-    // Return const vector ref of all ownable properties
-    const vector<OwnableProperty*>& getAllOwnableProperties();
+    // Return vector of pointers to all ownable properties
+    std::vector<OwnableProperty*> getAllOwnableProperties() const;
 };
 
 #endif

@@ -2,6 +2,17 @@
 
 using namespace std;
 
+
+// Create all 40 squares and fill the lookup tables
+void initSquares(RimCupManager& cups){
+  
+}
+
+// Constructor for Board
+explicit Board(RimCupManager& cups);
+
+// Move player p's position steps (positive or negative), resetting back to 0 if past 39 and adding collect OSAP
+// Resets to 39 if below 0
 void movePlayer(Player& p, int steps){
   int newPos = p.getPosition() + steps;
   if(newPos > 39){
@@ -11,11 +22,28 @@ void movePlayer(Player& p, int steps){
   p.setPosition(newPos);
 }
 
+// Set p's position to targetIndex with adding OSAP if collectOSAP is true and targetIndex <= p.position
 void sendPlayerTo(Player& p, int targetIndex, bool collectOSAP);
-bool isMonopolyOwned(MonopolyBlock block, const Player& owner);
-int countOwnedInBlock(block: MonopolyBlock, owner: const Player&) : int
-bool hasMonopolyImprovements(MonopolyBlock block);
+
+// Returns true if each property in block is owned by owner.
+bool isMonopolyOwned(MonopolyBlock block, const Player& owner) const;
+
+// Return the number of properties in block belonging to owner
+int countOwnedInBlock(MonopolyBlock block, const Player& owner) const;
+
+// Return true if anything on the block has improvements
+bool hasMonopolyImprovements(MonopolyBlock block) const;
+
+// Get the Square at index of Board squares in (0-39)
 Square& getSquare(int index);
-OwnableProperty& getProperty(const string& name);
-const vector<OwnableProperty*>& getAllOwnableProperties();
-void initSquares(RimCupManager& cups);
+const Square& getSquare(int index) const; // We need this overload in order to allow constant references to use getSquare
+
+// Returns true if ownable property with name exists on the board
+bool hasProperty(const std::string& name) const;
+
+// Get property of OwnableProperty with matching name
+OwnableProperty& getProperty(const std::string& name);
+const OwnableProperty& getProperty(const std::string& name) const;
+
+// Return vector of pointers to all ownable properties
+std::vector<OwnableProperty*> getAllOwnableProperties() const;
