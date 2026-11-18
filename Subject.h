@@ -11,6 +11,6 @@ class Subject{
     void detach(Observer* o);
     void notifyObservers();
     virtual ~Subject() = 0;
-}
+};
 
 #endif

@@ -6,6 +6,6 @@ class Observer{
   public:
     virtual void notify(const Subject& whoNotified) = 0;
     void ~Observer();
-}
+};
 
 #endif
