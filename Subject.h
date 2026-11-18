@@ -9,10 +9,10 @@ class Subject{
     
   public:
     // add o to observers if o is not in observers
-    void attach(Observer* o);
+    void attach(Observer& o);
 
     // remove o from observers if o is in observers
-    void detach(Observer* o);
+    void detach(Observer& o);
 
     // run notify(*this) with each Observer o in observers
     void notifyObservers();
