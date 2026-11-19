@@ -143,7 +143,7 @@ void Board::sendPlayerTo(Player& p, int targetIndex, bool collectOSAP){
 // Returns true if each property in block is owned by owner.
 bool Board::isMonopolyOwned(MonopolyBlock block, const Player& owner) const{
   for(auto i : monopolyLookup[block]){
-    if(i.getOwner() != owner){ // Check owner addresses match
+    if(i.getOwner() != &owner){ // Check owner addresses do not match
       return false;
     }
   }
@@ -154,7 +154,7 @@ bool Board::isMonopolyOwned(MonopolyBlock block, const Player& owner) const{
 int Board::countOwnedInBlock(MonopolyBlock block, const Player& owner) const{
   int count = 0;
   for(auto i : monopolyLookup[block]){
-    if(i.hasOwner() && &i.getOwner() == &owner){ // Check the owner addresses match
+    if(i.getOwner() == &owner){ // Check the owner addresses match
       ++count;
     }
   }
