@@ -6,11 +6,11 @@
 #include <string>
 #include "Subject.h"
 #include "Square.h"
+#include "Player.h"
 #include "MonopolyBlock.h"
 
 // Forward declarations
 class OwnableProperty;
-class Player;
 class RimCupManager;
 
 class Board : public Subject{
@@ -21,6 +21,12 @@ class Board : public Subject{
   // Create all 40 squares and fill the lookup tables
   void initSquares(RimCupManager& cups);
 
+  // Private helpers for initSquares
+  void addSquare(std::unique_ptr<Square> sq);
+  void addBuilding(const std::string& name, MonopolyBlock block, int cost, int impCost, std::array<int, 6> tuitions);
+  void addResidence(const std::string& name, int cost = 200);
+  void addAthletic(const std::string& name, int cost = 150);
+  
   public:
     // Constructor for Board
     explicit Board(RimCupManager& cups);

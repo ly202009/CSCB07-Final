@@ -14,6 +14,8 @@
 #include "RimCupManager.h"
 #include <array>
 #include <utility>
+#include <iostream>
+#include <stdexcept>
 
 using namespace std;
 
@@ -23,7 +25,40 @@ const int OSAP_PAYOUT = 200;
   // unordered_map<MonopolyBlock, vector<OwnableProperty*>> monopolyLookup;
   // unordered_map<string, OwnableProperty*> propertyByName;
   
+// Helper for unownable squares
+void Board::addSquare(unique_ptr<Square> sq){
+  squares.push_back(move(sq));
+};
 
+// Helper for academic buildings (adds squares, monopolyLookup, and propertyByName)
+void Board::addBuilding(const string& name, MonopolyBlock block, int cost, int impCost, array<int, 6> tuitions){
+  int idx = static_cast<int>(squares.size());
+  auto prop = make_unique<CampusBuilding>(name, idx, block, cost, impCost, tuitions);
+  OwnableProperty* raw = prop.get();
+  squares.push_back(move(prop));
+  monopolyLookup[block].push_back(raw);
+  propertyByName[name] = raw;
+};
+
+// Helper for residences
+void Board::addResidence(const string& name, int cost){
+  int idx = static_cast<int>(squares.size());
+  auto prop = make_unique<Residence>(name, idx, MonopolyBlock::ResidenceBlock, cost);
+  OwnableProperty* raw = prop.get();
+  squares.push_back(move(prop));
+  monopolyLookup[MonopolyBlock::ResidenceBlock].push_back(raw);
+  propertyByName[name] = raw;
+};
+
+// Helper for athletic facilities
+void Board::addAthletic(const string& name, int cost){
+  int idx = static_cast<int>(squares.size());
+  auto prop = make_unique<AthleticFacility>(name, idx, MonopolyBlock::AthleticBlock, cost);
+  OwnableProperty* raw = prop.get();
+  squares.push_back(move(prop));
+  monopolyLookup[MonopolyBlock::AthleticBlock].push_back(raw);
+  propertyByName[name] = raw;
+};
 
 // Create all 40 squares and fill the lookup tables
 void Board::initSquares(RimCupManager& cups){
@@ -31,41 +66,6 @@ void Board::initSquares(RimCupManager& cups){
   squares.reserve(40);
   monopolyLookup.clear();
   propertyByName.clear();
-
-  // Helper for unownable squares
-  auto addSquare(unique_ptr<Square> sq){
-    squares.push_back(move(sq));
-  };
-
-  // Helper for academic buildings (adds squares, monopolyLookup, and propertyByName)
-  auto addBuilding(const string& name, MonopolyBlock block, int cost, int impCost, array<int, 6> tuitions){
-    int idx = static_cast<int>(squares.size());
-    auto prop = make_unique<CampusBuilding>(name, idx, block, cost, impCost, tuitions);
-    OwnableProperty* raw = prop.get();
-    squares.push_back(move(prop));
-    monopolyLookup[block].push_back(raw);
-    propertyByName[name] = raw;
-  };
-
-  // Helper for residences
-  auto addResidence(const string& name, int cost = 200){
-    int idx = static_cast<int>(squares.size());
-    auto prop = make_unique<Residence>(name, idx, MonopolyBlock::ResidenceBlock, cost);
-    OwnableProperty* raw = prop.get();
-    squares.push_back(move(prop));
-    monopolyLookup[MonopolyBlock::ResidenceBlock].push_back(raw);
-    propertyByName[name] = raw;
-  };
-
-  // Helper for athletic facilities
-  auto addAthletic(const string& name, int cost = 150){
-    int idx = static_cast<int>(squares.size());
-    auto prop = make_unique<AthleticFacility>(name, idx, MonopolyBlock::AthleticBlock, cost);
-    OwnableProperty* raw = prop.get();
-    squares.push_back(move(prop));
-    monopolyLookup[MonopolyBlock::AthleticBlock].push_back(raw);
-    propertyByName[name] = raw;
-  };
 
   // ---- Indices 0 - 9 (Bottom Row) ----
   addSquare(make_unique<CollectOSAP>("COLLECT OSAP", 0));
@@ -125,25 +125,34 @@ Board::Board(RimCupManager& cups){
 // Resets to 39 if below 0
 void Board::movePlayer(Player& p, int steps){
   int newPos = p.getPosition() + steps;
-  if(newPos > 39){
+  while(newPos > 39){
     newPos -= 40;
+    p.receive(OSAP_PAYOUT);
+  }
+  while(newPos < 0){
+    newPos += 40;
   }
 
   p.setPosition(newPos);
+  notifyObservers();
 }
 
 // Set p's position to targetIndex with adding OSAP if collectOSAP is true and targetIndex < p.position
 void Board::sendPlayerTo(Player& p, int targetIndex, bool collectOSAP){
+  while(targetIndex > 39 || targetIndex < 0){ // Shift index until in 0-39 range
+    targetIndex += targetIndex> 39 ? -40 : 40;
+  }
   if(collectOSAP && targetIndex < p.getPosition()){
     p.receive(OSAP_PAYOUT);
   }
   p.setPosition(targetIndex);
+  notifyObservers();
 }
 
 // Returns true if each property in block is owned by owner.
 bool Board::isMonopolyOwned(MonopolyBlock block, const Player& owner) const{
-  for(auto i : monopolyLookup[block]){
-    if(i.getOwner() != &owner){ // Check owner addresses do not match
+  for(auto i : monopolyLookup.at(block)){
+    if(i->getOwner() != &owner){ // Check owner addresses do not match
       return false;
     }
   }
@@ -153,8 +162,8 @@ bool Board::isMonopolyOwned(MonopolyBlock block, const Player& owner) const{
 // Return the number of properties in block belonging to owner
 int Board::countOwnedInBlock(MonopolyBlock block, const Player& owner) const{
   int count = 0;
-  for(auto i : monopolyLookup[block]){
-    if(i.getOwner() == &owner){ // Check the owner addresses match
+  for(auto i : monopolyLookup.at(block)){
+    if(i->getOwner() == &owner){ // Check the owner addresses match
       ++count;
     }
   }
@@ -163,19 +172,65 @@ int Board::countOwnedInBlock(MonopolyBlock block, const Player& owner) const{
 
 // Return true if anything on the block has improvements
 bool Board::hasMonopolyImprovements(MonopolyBlock block) const{
-
+  for(auto i : monopolyLookup.at(block)){
+    if(i->getImprovementCount()){ // i has 1 or more improvments
+      return true;
+    }
+  }
+  return false; // none of the properties in block had improvements
 }
 
 // Get the Square at index of Board squares in (0-39)
-Square& Board::getSquare(int index);
-const Square& Board::getSquare(int index) const; // We need this overload in order to allow constant references to use getSquare
+Square& Board::getSquare(int index){
+  // while(index > 39 || index < 0){ // Shift index until in 0-39 range
+  //   index += index > 39 ? -40 : 40;
+  // }
+
+  // ^^^ Removed because it allows for undefined behaviour, we want to catch undefined behaviour
+  if(index > 39 || index < 0){
+    throw runtime_error("Board::getSquare(index) index must be in [0, 39].");
+  }
+
+  return *squares[index];
+}
+const Square& Board::getSquare(int index) const{ // We need this overload in order to allow constant references to use getSquare
+  if(index > 39 || index < 0){
+    throw runtime_error("Board::getSquare(index) index must be in [0, 39].");
+  }
+
+  return *squares[index];
+}
 
 // Returns true if ownable property with name exists on the board
-bool Board::hasProperty(const string& name) const;
+bool Board::hasProperty(const string& name) const{
+  if(propertyByName.find(name) != propertyByName.end()){
+    return true;
+  }
+  return false;
+}
 
 // Get property of OwnableProperty with matching name
-OwnableProperty& Board::getProperty(const string& name);
-const OwnableProperty& Board::getProperty(const string& name) const;
+OwnableProperty& Board::getProperty(const string& name){
+  if(hasProperty(name)){
+    return *propertyByName.at(name);
+  }
+  throw runtime_error("Board::getProperty(name) needs to have an existing name inputted.");
+}
+
+const OwnableProperty& Board::getProperty(const string& name) const{
+  if(hasProperty(name)){
+    return *propertyByName.at(name);
+  }
+  throw runtime_error("Board::getProperty(name) needs to have an existing name inputted.");
+}
 
 // Return vector of pointers to all ownable properties
-vector<OwnableProperty*> Board::getAllOwnableProperties() const;
+vector<OwnableProperty*> Board::getAllOwnableProperties() const{
+  vector<OwnableProperty*> allProps;
+  for(const auto& i : squares){
+    if(auto* prop = dynamic_cast<OwnableProperty*>(i.get())){
+      allProps.push_back(prop);
+    }
+  }
+  return allProps;
+}
