@@ -1,0 +1,119 @@
+#ifndef GAMECONTROLLER_H
+#define GAMECONTROLLER_H
+
+#include <memory>
+#include <string>
+#include <vector>
+
+//fwd declarations
+class Board;
+class TextDisplay;
+class Dice;
+class RimCupManager;
+class AuctionManager;
+class GameSerializer;
+class Player;
+
+class GameController {
+    //game components
+    std::unique_ptr<Board> board;
+    std::unique_ptr<TextDisplay> display;
+    std::unique_ptr<Dice> dice;
+    std::unique_ptr<RimCupManager> rimCupManager;
+    std::unique_ptr<AuctionManager> auctionManager;
+    std::unique_ptr<GameSerializer> serializer;
+
+    //players participating
+    std::vector<std::unique_ptr<Player>> players;
+
+    //Turn management
+    int currentPlayerIndex;
+    bool hasRolledThisTurn;
+    bool testingMode;
+
+    //Special game states
+    bool inTuitionDecision;
+    bool inDebtState;
+
+    //Debt information
+    Player* playerInDebt;
+    Player* creditorPlayer;
+    int amountOwed;
+
+    //Private helper methods
+    bool checkWinCondition();
+
+    bool validateTradeTerms(
+        Player& from,
+        Player& to,
+        const std::string& giveStr,
+        const std::string& receiveStr
+    );
+
+public:
+    //Constructor and destructor
+    GameController();
+    ~GameController();
+
+    //Prevent copying because this class owns unique_ptr objects
+    GameController(const GameController&) = delete;
+    GameController& operator=(const GameController&) = delete;
+
+    //Game initialization and turn management
+    void initNewGame();
+    void executeRoll(int d1, int d2, bool isTestingRoll);
+    void nextTurn();
+
+    //Property management
+    bool improveProperty(const std::string& propertyName, bool isBuy);
+    bool mortgageProperty(const std::string& propertyName, bool isMortgage);
+
+    //Trading
+    bool tryTrade(
+        Player& from,
+        Player& to,
+        const std::string& giveStr,
+        const std::string& receiveStr
+    );
+
+    //Debt and bankruptcy
+    void enterDebtLoop(
+        Player& playerInDebt,
+        Player& playerOwedTo,
+        int amountOwed
+    );
+
+    void enterBankDebtLoop(
+        Player& playerInDebt,
+        int amountOwed
+    );
+
+    void declareBankruptcy();
+
+    //Display and game state
+    void printAssets(bool allPlayers);
+
+    //Saving and loading
+    void saveState(const std::string& filename);
+    void loadState(const std::string& filename);
+
+    //Player access
+    Player& getActivePlayer();
+    bool hasPlayer(const std::string& name);
+    Player& getPlayerByName(const std::string& name);
+    std::vector<Player*> getActivePlayersList();
+
+    //Component access
+    Board& getBoard();
+    RimCupManager& getRimCupManager();
+    AuctionManager& getAuctionManager();
+
+    //Testing mode
+    void setTestingMode(bool enabled);
+    bool isTestingMode();
+
+    //Tuition decision state
+    void setInTuitionDecision(bool inTuition);
+};
+
+#endif
