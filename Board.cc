@@ -1,17 +1,18 @@
 #include "Board.h"
 #include "OwnableProperty.h"
 #include "CampusBuilding.h"
-#include "Residence.h"
-#include "AthleticFacility.h"
-#include "CollectOSAP.h"
-#include "TimsLine.h"
-#include "GoToTims.h"
-#include "RaccoonRaid.h"
-#include "TuitionSquare.h"
-#include "CoopFeeSquare.h"
-#include "SLSquare.h"
-#include "AASquare.h"
-#include "RimCupManager.h"
+#include "GenericProp.h"
+// #include "Residence.h"
+// #include "GenericProp.h"
+// #include "CollectOSAP.h"
+// #include "TimsLine.h"
+// #include "GoToTims.h"
+// #include "RaccoonRaid.h"
+// #include "TuitionSquare.h"
+// #include "CoopFeeSquare.h"
+// #include "SLSquare.h"
+// #include "AASquare.h"
+// #include "RimCupManager.h"
 #include <array>
 #include <utility>
 #include <iostream>
@@ -43,7 +44,7 @@ void Board::addBuilding(const string& name, MonopolyBlock block, int cost, int i
 // Helper for residences
 void Board::addResidence(const string& name, int cost){
   int idx = static_cast<int>(squares.size());
-  auto prop = make_unique<Residence>(name, idx, MonopolyBlock::ResidenceBlock, cost);
+  auto prop = make_unique<GenericProp>(name, idx, MonopolyBlock::ResidenceBlock, cost);
   OwnableProperty* raw = prop.get();
   squares.push_back(move(prop));
   monopolyLookup[MonopolyBlock::ResidenceBlock].push_back(raw);
@@ -53,7 +54,7 @@ void Board::addResidence(const string& name, int cost){
 // Helper for athletic facilities
 void Board::addAthletic(const string& name, int cost){
   int idx = static_cast<int>(squares.size());
-  auto prop = make_unique<AthleticFacility>(name, idx, MonopolyBlock::AthleticBlock, cost);
+  auto prop = make_unique<GenericProp>(name, idx, MonopolyBlock::AthleticBlock, cost);
   OwnableProperty* raw = prop.get();
   squares.push_back(move(prop));
   monopolyLookup[MonopolyBlock::AthleticBlock].push_back(raw);
@@ -68,33 +69,33 @@ void Board::initSquares(RimCupManager& cups){
   propertyByName.clear();
 
   // ---- Indices 0 - 9 (Bottom Row) ----
-  addSquare(make_unique<CollectOSAP>("COLLECT OSAP", 0));
+  addSquare(make_unique<GenericProp>("COLLECT OSAP", 0));
   addBuilding("CH", MonopolyBlock::Heritage, 40, 50, {2, 10, 30, 90, 160, 250});
-  addSquare(make_unique<SLSquare>("SL", 2, cups));
+  addSquare(make_unique<GenericProp>("SL", 2, cups));
   addBuilding("HH", MonopolyBlock::Heritage, 60, 50, {4, 20, 60, 180, 320, 450});
-  addSquare(make_unique<TuitionSquare>("TUITION", 4));
+  addSquare(make_unique<GenericProp>("TUITION", 4));
   addResidence("JF");
   addBuilding("LLB", MonopolyBlock::Culture, 100, 50, {6, 30, 90, 270, 400, 550});
-  addSquare(make_unique<AASquare>("ARTS & ADMIN", 7, cups));
+  addSquare(make_unique<GenericProp>("ARTS & ADMIN", 7, cups));
   addBuilding("DMG", MonopolyBlock::Culture, 100, 50, {6, 30, 90, 270, 400, 550});
   addBuilding("ML", MonopolyBlock::Culture, 120, 50, {8, 40, 100, 300, 450, 600});
 
   // ---- Indices 10 - 19 (Left Column) ----
-  addSquare(make_unique<TimsLine>("Tims Line", 10));
+  addSquare(make_unique<GenericProp>("Tims Line", 10));
   addBuilding("CF", MonopolyBlock::Outdoors, 140, 100, {10, 50, 150, 450, 625, 750});
   addAthletic("AQ");
   addBuilding("UMG", MonopolyBlock::Outdoors, 140, 100, {10, 50, 150, 450, 625, 750});
   addBuilding("BD", MonopolyBlock::Outdoors, 160, 100, {12, 60, 180, 500, 700, 900});
   addResidence("HC");
   addBuilding("HW", MonopolyBlock::Core, 180, 100, {14, 70, 200, 550, 750, 950});
-  addSquare(make_unique<SLSquare>("SL", 17, cups));
+  addSquare(make_unique<GenericProp>("SL", 17, cups));
   addBuilding("BV", MonopolyBlock::Core, 180, 100, {14, 70, 200, 550, 750, 950});
   addBuilding("AC", MonopolyBlock::Core, 200, 100, {16, 80, 220, 600, 800, 1000});
 
   // ---- Indices 20 - 29 (Top Row) ----
-  addSquare(make_unique<RaccoonRaid>("Raccoon Raid", 20));
+  addSquare(make_unique<GenericProp>("Raccoon Raid", 20));
   addBuilding("IC", MonopolyBlock::Learning, 220, 150, {18, 90, 250, 700, 875, 1050});
-  addSquare(make_unique<AASquare>("ARTS & ADMIN", 22, cups));
+  addSquare(make_unique<GenericProp>("ARTS & ADMIN", 22, cups));
   addBuilding("HL", MonopolyBlock::Learning, 220, 150, {18, 90, 250, 700, 875, 1050});
   addBuilding("IA", MonopolyBlock::Learning, 240, 150, {20, 100, 300, 750, 925, 1100});
   addResidence("ASP");
@@ -104,20 +105,20 @@ void Board::initSquares(RimCupManager& cups){
   addBuilding("ETP", MonopolyBlock::North, 280, 150, {24, 120, 360, 850, 1025, 1200});
 
   // ---- Indices 30 - 39 (Right Column) ----
-  addSquare(make_unique<GoToTims>("GO TO TIMS", 30));
+  addSquare(make_unique<GenericProp>("GO TO TIMS", 30));
   addBuilding("IH", MonopolyBlock::Community, 300, 200, {26, 130, 390, 900, 1100, 1275});
   addBuilding("KW", MonopolyBlock::Community, 300, 200, {26, 130, 390, 900, 1100, 1275});
-  addSquare(make_unique<SLSquare>("SL", 33, cups));
+  addSquare(make_unique<GenericProp>("SL", 33, cups));
   addBuilding("AM", MonopolyBlock::Community, 320, 200, {28, 150, 450, 1000, 1200, 1400});
   addResidence("KOA");
-  addSquare(make_unique<AASquare>("ARTS & ADMIN", 36, cups));
+  addSquare(make_unique<GenericProp>("ARTS & ADMIN", 36, cups));
   addBuilding("SW", MonopolyBlock::Flagship, 350, 200, {35, 175, 500, 1100, 1300, 1500});
-  addSquare(make_unique<CoopFeeSquare>("CO-OP FEE", 38));
+  addSquare(make_unique<GenericProp>("CO-OP FEE", 38));
   addBuilding("MP", MonopolyBlock::Flagship, 400, 200, {50, 200, 600, 1400, 1700, 2000});
 }
 
 // Constructor for Board
-Board::Board(RimCupManager& cups){
+Board::Board(){
   initSquares(cups);
 }
 
