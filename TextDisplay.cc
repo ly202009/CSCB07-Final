@@ -1,9 +1,8 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <sstream>
 #include <iostream>
-#include <stdexcept>
-#include <fstream>
 #include "Observer.h"
 #include "Board.h"
 #include "Player.h"
@@ -12,10 +11,64 @@
 
 using namespace std;
 
-// Helper function to get all the chars belonging to a square in grid
-char*** getCharsInSquare(int row, int col, vector<string>& grid){
-  // We know the dimensions of grid and each box, we only need to alter content within each box.
-}
+const string EMPTY_BOARD = R"(
+_________________________________________________________________________________________
+|       |       |       |       |       |       |       |       |       |       |       |
+|       |       |       |       |       |       |       |       |       |       |       |
+|       |       |       |       |       |       |       |       |       |       |       |
+|       |       |       |       |       |       |       |       |       |       |       |
+|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|_______|                                                                       |_______|
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|_______|                                                                       |_______|
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |            ______________________________________________             |       |
+|_______|           |                                              |            |_______|
+|       |           |  ###  ###  ##  ###   ##  ###   ##  #    #  # |            |       |
+|       |           | #    #    #  # #  # #  # #  # #  # #    #  # |            |       |
+|       |           |  ##  #    #### ###  #  # ###  #  # #     ##  |            |       |
+|       |           |    # #    #  # #  # #  # #    #  # #     ##  |            |       |
+|_______|           | ###   ### #  # ###   ##  #     ##  ####  ##  |            |_______|
+|       |           |______________________________________________|            |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|_______|                                                                       |_______|
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|_______|                                                                       |_______|
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|_______|                                                                       |_______|
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|_______|                                                                       |_______|
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|       |                                                                       |       |
+|_______|_______________________________________________________________________|_______|
+|       |       |       |       |       |       |       |       |       |       |       |
+|       |       |       |       |       |       |       |       |       |       |       |
+|       |       |       |       |       |       |       |       |       |       |       |
+|       |       |       |       |       |       |       |       |       |       |       |
+|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|)";
+
 
 // Refresh only single cell in grid with new state, check index is in [0, 39]
 void TextDisplay::updateSquareCell(int squareIndex){
@@ -32,8 +85,9 @@ void TextDisplay::updateSquareCell(int squareIndex){
     squareRow = squareIndex >= 31 ? squareIndex - 30: 20 - squareIndex;
   }
 
-  // Generally, we only want to edit the lines so we convert the row and column into sections of each grid string to edit
-  
+  // Now we know we want to edit indices squareColumn * 8 + 1 to squareColumn * 8 + 7 within a string in grid
+  // We also know we want to edit strings squareRow * 5 + 1 to squareRow * 5 + 4
+
 }
 // Return a string with the number of improvements, improvements max out at 5
 string TextDisplay::formatImprovements(int count) const{
@@ -66,21 +120,17 @@ TextDisplay::TextDisplay(Board& board, vector<unique_ptr<Player>>& players): boa
   // 56 lines, 89 characters each
   // Each grid is 7x5
   // Board is 11 squares per side, since 4 corners are shared, totals 40 squares
-  for(int i = 0; i < 56; i++){
-    grid.push_back("");
+  grid.clear();
+  istringstream iss(EMPTY_BOARD);
+  string line;
+
+  // Skip leading newline after R"( if present
+  if (getline(iss, line) && !line.empty()) {
+    grid.push_back(line);
   }
-
-  for(int i = 0; i < 89; i++){
-    grid[0] += '-';
+  while (getline(iss, line)) {
+    grid.push_back(line);
   }
-
-
-  for(int i = 0; i < 89; i++){ // Generate top horizontal of board
-
-  }
-
-  // Generate sides of board
-
 }
 // Update display when called by Subject
 void TextDisplay::notify(const Subject& whoNotified);
