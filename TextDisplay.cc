@@ -13,62 +13,72 @@ using namespace std;
 
 const string EMPTY_BOARD = R"(
 _________________________________________________________________________________________
-|       |       |       |       |       |       |       |       |       |       |       |
-|       |       |       |       |       |       |       |       |       |       |       |
-|       |       |       |       |       |       |       |       |       |       |       |
+|Raccoon|       |ARTS & |       |       |ASP    |       |       |TC     |       |GO TO  |
+|Raid   |-------|ADMIN  |-------|-------|       |-------|-------|       |-------|TIMS   |
+|       |IC     |       |HL     |IA     |       |EV     |SY     |       |ETP    |       |
 |       |       |       |       |       |       |       |       |       |       |       |
 |_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|
 |       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
+|-------|                                                                       |-------|
+|AC     |                                                                       |IH     |
 |       |                                                                       |       |
 |_______|                                                                       |_______|
 |       |                                                                       |       |
+|-------|                                                                       |-------|
+|BV     |                                                                       |KW     |
+|       |                                                                       |       |
+|_______|                                                                       |_______|
+|SL     |                                                                       |SL     |
 |       |                                                                       |       |
 |       |                                                                       |       |
 |       |            ______________________________________________             |       |
 |_______|           |                                              |            |_______|
 |       |           |  ###  ###  ##  ###   ##  ###   ##  #    #  # |            |       |
-|       |           | #    #    #  # #  # #  # #  # #  # #    #  # |            |       |
-|       |           |  ##  #    #### ###  #  # ###  #  # #     ##  |            |       |
+|-------|           | #    #    #  # #  # #  # #  # #  # #    #  # |            |-------|
+|HW     |           |  ##  #    #### ###  #  # ###  #  # #     ##  |            |AM     |
 |       |           |    # #    #  # #  # #  # #    #  # #     ##  |            |       |
 |_______|           | ###   ### #  # ###   ##  #     ##  ####  ##  |            |_______|
-|       |           |______________________________________________|            |       |
+|HC     |           |______________________________________________|            |KOA    |
 |       |                                                                       |       |
 |       |                                                                       |       |
 |       |                                                                       |       |
 |_______|                                                                       |_______|
+|       |                                                                       |ARTS & |
+|-------|                                                                       |ADMIN  |
+|BD     |                                                                       |       |
 |       |                                                                       |       |
+|_______|                                                                       |_______|
 |       |                                                                       |       |
+|-------|                                                                       |-------|
+|UMG    |                                                                       |SW     |
+|       |                                                                       |       |
+|_______|                                                                       |_______|
+|AQ     |                                                                       |CO-OP  |
+|       |                                                                       |FEE    |
 |       |                                                                       |       |
 |       |                                                                       |       |
 |_______|                                                                       |_______|
 |       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
+|-------|                                                                       |-------|
+|CF     |                                                                       |MP     |
 |       |                                                                       |       |
 |_______|_______________________________________________________________________|_______|
-|       |       |       |       |       |       |       |       |       |       |       |
-|       |       |       |       |       |       |       |       |       |       |       |
-|       |       |       |       |       |       |       |       |       |       |       |
+|Tims   |       |       |ARTS & |       |JF     |TUITION|       |SL     |       |COLLECT|
+|Line   |-------|-------|ADMIN  |-------|       |       |-------|       |-------|OSAP   |
+|       |ML     |DMG    |       |LLB    |       |       |HH     |       |CH     |       |
 |       |       |       |       |       |       |       |       |       |       |       |
 |_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|)";
 
+
+// Helper function to quickly fill up remaining slots of some set string size with filler
+// Similar to iomanip's setfill() but for strings
+string fillIn(string curr, int max, char filler){
+  string s = curr;
+  for(int i = curr.length() - 1; i < max; i++){
+    s += filler;
+  }
+  return s;
+}
 
 // Refresh only single cell in grid with new state, check index is in [0, 39]
 void TextDisplay::updateSquareCell(int squareIndex){
@@ -87,11 +97,20 @@ void TextDisplay::updateSquareCell(int squareIndex){
 
   // Now we know we want to edit indices squareColumn * 8 + 1 to squareColumn * 8 + 7 within a string in grid
   // We also know we want to edit strings squareRow * 5 + 1 to squareRow * 5 + 4
+  // First we check if the square has bar for improvements, then set the tokens and improvements
+  int x = squareRow*5 + 1;
+  int y = squareColumn*8 + 1;
+  if(grid[x][y+1] == '-'){ // Check if this square can have improvements
+    // At row x of grid, replace 7 chars starting from col y with the improvements filled to a max of 7 
+    grid[x].replace(y, 7, fillIn(formatImprovements(board.getSquare(squareIndex).getImprovementCount()), 7, ' '));
+  }
+
+  
 
 }
 // Return a string with the number of improvements, improvements max out at 5
 string TextDisplay::formatImprovements(int count) const{
-  if(count < 0 || count >= 5) return "";
+  if(count < 0 || count > 5) return "";
   string imp = "";
   for(int i = 0; i < count; i++){
     imp += 'I';
