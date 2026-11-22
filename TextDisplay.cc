@@ -113,11 +113,11 @@ void TextDisplay::updateSquareCell(int squareIndex){
   int x = squareRow*(SQUARE_CELL_HEIGHT+1) + 1;
   int y = squareColumn*(SQUARE_CELL_WIDTH+1) + 1;
   if(grid[x][y+1] == '-'){ // Check if this square can have improvements
-    // At row x of grid, replace 7 chars starting from col y with the improvements filled to a max of 7 
-    grid[x].replace(y, 7, fillIn(formatImprovements(board.getSquare(squareIndex).getImprovementCount()), 7, ' '));
+    // At row x of grid, replace 7 chars starting from col y with the improvements filled to a max of SQUARE_CELL_WIDTH
+    grid[x].replace(y, SQUARE_CELL_WIDTH, fillIn(formatImprovements(board.getSquare(squareIndex).getImprovementCount()), SQUARE_CELL_WIDTH, ' '));
   }
 
-  grid[x+1].replace(y)
+  grid[x+3].replace(y, SQUARE_CELL_WIDTH, fillIn(formatPlayersOnSquare(squareIndex), SQUARE_CELL_WIDTH, ' '));
 
 }
 // Return a string with the number of improvements, improvements max out at 5
