@@ -18,7 +18,7 @@ bool Player::canAfford(int amount) const {
 }
 
 bool Player::pay(int amount, Player &playerPaidTo){
-    if(!canAfford(amount)){
+    if(amount < 0 || !canAfford(amount)){
         return false;
     }
     money = money - amount;
@@ -27,7 +27,7 @@ bool Player::pay(int amount, Player &playerPaidTo){
 }
 
 bool Player::payBank(int amount){
-    if(!canAfford(amount)){
+    if(amount < 0 || !canAfford(amount)){
         return false;
     }
     money = money - amount;
