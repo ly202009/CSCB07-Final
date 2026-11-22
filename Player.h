@@ -26,8 +26,8 @@ class Player{
         // ----- MONEY SECTION -----
         bool canAfford(int amount) const ;
 
-        //pays another player but returns false (pay nothing) if the player 
-        // cant afford it GameController can start the debt loop
+        //pays another player but returns false (pay nothing) if the amount is
+        // negative or the player cant afford it GameController can start the debt loop
         bool pay(int amount, Player &playerPaidTo);
 
         //Same as pay() but the money goes to bank instead
