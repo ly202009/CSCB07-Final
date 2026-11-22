@@ -4,6 +4,7 @@
 #include <sstream>
 #include <iostream>
 #include "Observer.h"
+#include "CampusBuilding.h"
 #include "Board.h"
 #include "Player.h"
 #include "Subject.h"
@@ -86,7 +87,7 @@ ________________________________________________________________________________
 // Similar to iomanip's setfill() but for strings
 string fillIn(string curr, int max, char filler){
   string s = curr;
-  for(int i = curr.length() - 1; i < max; i++){
+  for(int i = 0; i < max-static_cast<int>(curr.length()); i++){
     s += filler;
   }
   return s;
@@ -112,12 +113,13 @@ void TextDisplay::updateSquareCell(int squareIndex){
   // First we check if the square has bar for improvements, then set the tokens and improvements
   int x = squareRow*(SQUARE_CELL_HEIGHT+1) + 1;
   int y = squareColumn*(SQUARE_CELL_WIDTH+1) + 1;
-  if(grid[x][y+1] == '-'){ // Check if this square can have improvements
+  if(const auto* campusBuild = dynamic_cast<const CampusBuilding*>(&board.getSquare(squareIndex))){ // Check if this square can have improvements (is of CampusBuilding type)
     // At row x of grid, replace 7 chars starting from col y with the improvements filled to a max of SQUARE_CELL_WIDTH
-    grid[x].replace(y, SQUARE_CELL_WIDTH, fillIn(formatImprovements(board.getSquare(squareIndex).getImprovementCount()), SQUARE_CELL_WIDTH, ' '));
+    grid[x].replace(y, SQUARE_CELL_WIDTH, fillIn(formatImprovements(campusBuild->getImprovementCount()), SQUARE_CELL_WIDTH, ' '));
   }
 
-  grid[x+3].replace(y, SQUARE_CELL_WIDTH, fillIn(formatPlayersOnSquare(squareIndex), SQUARE_CELL_WIDTH, ' '));
+  // Put tokens in
+  grid[x+SQUARE_CELL_HEIGHT-1].replace(y, SQUARE_CELL_WIDTH, fillIn(formatPlayersOnSquare(squareIndex), SQUARE_CELL_WIDTH, ' '));
 
 }
 // Return a string with the number of improvements, improvements max out at 5
@@ -132,7 +134,7 @@ string TextDisplay::formatImprovements(int count) const{
 
 // Return string of all player chars on current square
 string TextDisplay::formatPlayersOnSquare(int squareIndex) const{
-  if(squareIndex < 0 || squareIndex > 39) return;
+  if(squareIndex < 0 || squareIndex > 39) return "";
   string tokens = "";
   // Check all players current index position, if matching, then add their token to tokens
   for(const auto& player : players){
@@ -162,17 +164,26 @@ TextDisplay::TextDisplay(Board& board, vector<unique_ptr<Player>>& players): boa
   while (getline(iss, line)) {
     grid.push_back(line);
   }
+  for (int i = 0; i < 40; ++i) {
+    updateSquareCell(i);
+  }
+
 }
+
 // Update display when called by Subject
 void TextDisplay::notify(const Subject& whoNotified){
-
+  // For now, update all 40 cells every time.
+  for (int i = 0; i < 40; ++i) {
+    updateSquareCell(i);
+  }
 }
 
 // Output current board
 void TextDisplay::printBoard() const{
   for(auto i : grid){
-    cout << i;
+    cout << i << '\n';
   }
+  cout.flush();
 }
 // Print status or game message to cout
 void TextDisplay::printMessage(const string& msg) const{
