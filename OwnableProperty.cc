@@ -1,0 +1,110 @@
+#include "OwnableProperty.h"
+#include "Player.h"
+#include "GameController.h"
+#include "Board.h"
+
+OwnableProperty::OwnableProperty(const std::string &name, int index, int purchaseCost, MonopolyBlock block)
+    : Square{name, index}, purchaseCost{purchaseCost}, mortgaged{false}, block{block}, owner{nullptr} {}
+
+// -- LANDING --
+void OwnableProperty::landOn(Player &p, GameController &game){
+    // if nobody owns it, GameController asks the player to buy it, or starts and auction
+    if(owner == nullptr){
+        game.offerPurchase(p, *this);
+        return;
+    }
+    
+    // if u own property or mortgaged then no tuition
+    if(owner == &p || mortgaged) return;
+    int tuition = calculateTuition(game.getLastDiceTotal(), game.getBoard());
+    if(!p.pay(tuition, *owner)){
+        game.enterDebtLoop(p, *owner, tuition);
+    }
+
+}
+
+// MORTAGes
+
+bool OwnableProperty::mortgage() {
+    if(owner == nullptr || mortgaged){
+        return false;
+    }
+    if(getImprovementCount() > 0){
+        return false; // improvements should be sold first
+    }
+    mortgaged = true;
+    owner->receive(purchaseCost / 2);
+    return true;
+}
+
+bool OwnableProperty::unmortgage(bool paidImmediateFee){
+    if(owner == nullptr || !mortgaged){
+        return false;
+    }
+    int cost = purchaseCost / 2;
+    if (!paidImmediateFee){
+        cost = cost + purchaseCost / 10;
+    }
+    if (!owner->payBank(cost)){
+        return false;
+    }
+    mortgaged = false;
+    return true;
+}
+
+// -- Ownership --
+void OwnableProperty::transferOwnership(Player &newOwner, GameController &game){
+    if(owner != nullptr){
+        owner->removeProperty(*this);
+    }
+    owner = &newOwner;
+    newOwner.addProperty(*this);
+    
+    if(mortgaged){
+        int fee = purchaseCost / 10;
+        if(!newOwner.payBank(fee)){
+            game.enterBankDebtLoop(newOwner, fee);
+        }
+    }
+
+}
+
+// -- GETTERS -- 
+
+int OwnableProperty::getPurchaseCost() const {
+    return purchaseCost;
+}
+
+bool OwnableProperty::isMortgaged() const {
+    return mortgaged;
+}
+
+MonopolyBlock OwnableProperty::getBlock() const {
+    return block;
+}
+
+Player *OwnableProperty::getOwner() const {
+    return owner;
+}
+
+int OwnableProperty::getImprovementCount() const {
+    return 0;
+}
+
+int OwnableProperty::getNetWorthContribution() const {
+    return purchaseCost;
+}
+
+// -- Setters --
+
+void OwnableProperty::setMortgaged(bool state) {
+    mortgaged = state;
+}
+
+void OwnableProperty::setOwner(Player &newOwner) {
+    owner = &newOwner;
+}
+
+void OwnableProperty::resetOwner() {
+    owner = nullptr;
+}
