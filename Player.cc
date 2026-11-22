@@ -1,6 +1,6 @@
-#include "player.h"
-#include "ownableproperty.h"
-#include "gamecontroller.h"
+#include "Player.h"
+#include "OwnableProperty.h"
+#include "GameController.h"
 
 
 //ctor
