@@ -13,7 +13,7 @@ class Subject;
 class TextDisplay : public Observer{
   const Board& board;
   const std::vector<std::unique_ptr<Player>>& players;
-  std::vector<std::string> grid;
+  std::vector<std::string> grid = {}; // Maintains the full string rep of grid
   
   // Refresh only single cell in grid with new state
   void updateSquareCell(int squareIndex);
