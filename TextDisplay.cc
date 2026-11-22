@@ -11,63 +11,75 @@
 
 using namespace std;
 
+// As long as borders are only 1 characters thick and consistently drawn in EMPTY_BOARD
+// And also as long as the widths and heights are consistent and reasonable (i.e. >2), this is flexible
+// for any board dimension.
+
+// Square internal content size
+const int SQUARE_CELL_WIDTH = 8;
+const int SQUARE_CELL_HEIGHT = 4;
+
+// Squares along each side of the board
+const int BOARD_WIDTH = 11;
+const int BOARD_HEIGHT = 11;
+
 const string EMPTY_BOARD = R"(
-_________________________________________________________________________________________
-|Raccoon|       |ARTS & |       |       |ASP    |       |       |TC     |       |GO TO  |
-|Raid   |-------|ADMIN  |-------|-------|       |-------|-------|       |-------|TIMS   |
-|       |IC     |       |HL     |IA     |       |EV     |SY     |       |ETP    |       |
-|       |       |       |       |       |       |       |       |       |       |       |
-|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|
-|       |                                                                       |       |
-|-------|                                                                       |-------|
-|AC     |                                                                       |IH     |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|       |                                                                       |       |
-|-------|                                                                       |-------|
-|BV     |                                                                       |KW     |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|SL     |                                                                       |SL     |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|       |            ______________________________________________             |       |
-|_______|           |                                              |            |_______|
-|       |           |  ###  ###  ##  ###   ##  ###   ##  #    #  # |            |       |
-|-------|           | #    #    #  # #  # #  # #  # #  # #    #  # |            |-------|
-|HW     |           |  ##  #    #### ###  #  # ###  #  # #     ##  |            |AM     |
-|       |           |    # #    #  # #  # #  # #    #  # #     ##  |            |       |
-|_______|           | ###   ### #  # ###   ##  #     ##  ####  ##  |            |_______|
-|HC     |           |______________________________________________|            |KOA    |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|       |                                                                       |ARTS & |
-|-------|                                                                       |ADMIN  |
-|BD     |                                                                       |       |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|       |                                                                       |       |
-|-------|                                                                       |-------|
-|UMG    |                                                                       |SW     |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|AQ     |                                                                       |CO-OP  |
-|       |                                                                       |FEE    |
-|       |                                                                       |       |
-|       |                                                                       |       |
-|_______|                                                                       |_______|
-|       |                                                                       |       |
-|-------|                                                                       |-------|
-|CF     |                                                                       |MP     |
-|       |                                                                       |       |
-|_______|_______________________________________________________________________|_______|
-|Tims   |       |       |ARTS & |       |JF     |TUITION|       |SL     |       |COLLECT|
-|Line   |-------|-------|ADMIN  |-------|       |       |-------|       |-------|OSAP   |
-|       |ML     |DMG    |       |LLB    |       |       |HH     |       |CH     |       |
-|       |       |       |       |       |       |       |       |       |       |       |
-|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|)";
+____________________________________________________________________________________________________
+|Raccoon |        |ARTS &  |        |        |ASP     |        |        |TC      |        |GO TO   |
+|Raid    |--------|ADMIN   |--------|--------|        |--------|--------|        |--------|TIMS    |
+|        |IC      |        |HL      |IA      |        |EV      |SY      |        |ETP     |        |
+|        |        |        |        |        |        |        |        |        |        |        |
+|________|________|________|________|________|________|________|________|________|________|________|
+|        |                                                                                |        |
+|--------|                                                                                |--------|
+|AC      |                                                                                |IH      |
+|        |                                                                                |        |
+|________|                                                                                |________|
+|        |                                                                                |        |
+|--------|                                                                                |--------|
+|BV      |                                                                                |KW      |
+|        |                                                                                |        |
+|________|                                                                                |________|
+|SL      |                                                                                |SL      |
+|        |                                                                                |        |
+|        |                                                                                |        |
+|        |              ______________________________________________                    |        |
+|________|             |                                              |                   |________|
+|        |             |  ###  ###  ##  ###   ##  ###   ##  #    #  # |                   |        |
+|--------|             | #    #    #  # #  # #  # #  # #  # #    #  # |                   |--------|
+|HW      |             |  ##  #    #### ###  #  # ###  #  # #     ##  |                   |AM      |
+|        |             |    # #    #  # #  # #  # #    #  # #     ##  |                   |        |
+|________|             | ###   ### #  # ###   ##  #     ##  ####  ##  |                   |________|
+|HC      |             |______________________________________________|                   |KOA     |
+|        |                                                                                |        |
+|        |                                                                                |        |
+|        |                                                                                |        |
+|________|                                                                                |________|
+|        |                                                                                |ARTS &  |
+|--------|                                                                                |ADMIN   |
+|BD      |                                                                                |        |
+|        |                                                                                |        |
+|________|                                                                                |________|
+|        |                                                                                |        |
+|--------|                                                                                |--------|
+|UMG     |                                                                                |SW      |
+|        |                                                                                |        |
+|________|                                                                                |________|
+|AQ      |                                                                                |CO-OP   |
+|        |                                                                                |FEE     |
+|        |                                                                                |        |
+|        |                                                                                |        |
+|________|                                                                                |________|
+|        |                                                                                |        |
+|--------|                                                                                |--------|
+|CF      |                                                                                |MP      |
+|        |                                                                                |        |
+|________|________________________________________________________________________________|________|
+|Tims    |        |        |ARTS &  |        |JF      |TUITION |        |SL      |        |COLLECT |
+|Line    |--------|--------|ADMIN   |--------|        |        |--------|        |--------|OSAP    |
+|        |ML      |DMG     |        |LLB     |        |        |HH      |        |CH      |        |
+|        |        |        |        |        |        |        |        |        |        |        |
+|________|________|________|________|________|________|________|________|________|________|________|)";
 
 
 // Helper function to quickly fill up remaining slots of some set string size with filler
@@ -87,25 +99,25 @@ void TextDisplay::updateSquareCell(int squareIndex){
   // Get the square row and column from squareIndex
   int squareRow = -1;
   int squareColumn = -1;
-  if(squareIndex <= 10 || (squareIndex >= 20 && squareIndex <= 30)){ // Check if squareIndex is on top or bottom of grid
-    squareRow = squareIndex > 10? 0: 10;
-    squareColumn = squareIndex > 10? squareIndex - 20 : 11 - squareIndex;
+  if(squareIndex <= (BOARD_WIDTH - 1) || (squareIndex >= (BOARD_WIDTH + BOARD_HEIGHT - 2) && squareIndex <= (BOARD_WIDTH*2+BOARD_HEIGHT-3))){ // Check if squareIndex is on top or bottom of grid
+    squareRow = squareIndex > BOARD_WIDTH - 1 ? 0: BOARD_WIDTH - 1;
+    squareColumn = squareIndex > BOARD_WIDTH - 1 ? squareIndex - (BOARD_WIDTH + BOARD_HEIGHT - 2) : BOARD_WIDTH - 1 - squareIndex;
   }else{ // squareIndex is in between top and bottom
-    squareColumn = squareIndex >= 31 ? 10 : 0;// Check left or right side of board
-    squareRow = squareIndex >= 31 ? squareIndex - 30: 20 - squareIndex;
+    squareColumn = squareIndex >= BOARD_HEIGHT + BOARD_WIDTH*2 - 2 ? BOARD_WIDTH - 1 : 0;// Check left or right side of board
+    squareRow = squareIndex >= BOARD_HEIGHT + BOARD_WIDTH*2 - 2  ? squareIndex - (BOARD_WIDTH*2 + BOARD_HEIGHT - 3): BOARD_WIDTH + BOARD_HEIGHT - 2 - squareIndex;
   }
 
   // Now we know we want to edit indices squareColumn * 8 + 1 to squareColumn * 8 + 7 within a string in grid
   // We also know we want to edit strings squareRow * 5 + 1 to squareRow * 5 + 4
   // First we check if the square has bar for improvements, then set the tokens and improvements
-  int x = squareRow*5 + 1;
-  int y = squareColumn*8 + 1;
+  int x = squareRow*(SQUARE_CELL_HEIGHT+1) + 1;
+  int y = squareColumn*(SQUARE_CELL_WIDTH+1) + 1;
   if(grid[x][y+1] == '-'){ // Check if this square can have improvements
     // At row x of grid, replace 7 chars starting from col y with the improvements filled to a max of 7 
     grid[x].replace(y, 7, fillIn(formatImprovements(board.getSquare(squareIndex).getImprovementCount()), 7, ' '));
   }
 
-  
+  grid[x+1].replace(y)
 
 }
 // Return a string with the number of improvements, improvements max out at 5
@@ -152,7 +164,10 @@ TextDisplay::TextDisplay(Board& board, vector<unique_ptr<Player>>& players): boa
   }
 }
 // Update display when called by Subject
-void TextDisplay::notify(const Subject& whoNotified);
+void TextDisplay::notify(const Subject& whoNotified){
+
+}
+
 // Output current board
 void TextDisplay::printBoard() const{
   for(auto i : grid){
@@ -163,62 +178,3 @@ void TextDisplay::printBoard() const{
 void TextDisplay::printMessage(const string& msg) const{
   cout << msg << endl;
 }
-
-
-// Reference:
-// _________________________________________________________________________________________
-// |       |       |       |       |       |       |       |       |       |       |       |
-// |       |       |       |       |       |       |       |       |       |       |       |
-// |       |       |       |       |       |       |       |       |       |       |       |
-// |       |       |       |       |       |       |       |       |       |       |       |
-// |_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |_______|                                                                       |_______|
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |_______|                                                                       |_______|
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |            ______________________________________________             |       |
-// |_______|           |                                              |            |_______|
-// |       |           |  ###  ###  ##  ###   ##  ###   ##  #    #  # |            |       |
-// |       |           | #    #    #  # #  # #  # #  # #  # #    #  # |            |       |
-// |       |           |  ##  #    #### ###  #  # ###  #  # #     ##  |            |       |
-// |       |           |    # #    #  # #  # #  # #    #  # #     ##  |            |       |
-// |_______|           | ###   ### #  # ###   ##  #     ##  ####  ##  |            |_______|
-// |       |           |______________________________________________|            |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |_______|                                                                       |_______|
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |_______|                                                                       |_______|
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |_______|                                                                       |_______|
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |_______|                                                                       |_______|
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |       |                                                                       |       |
-// |_______|_______________________________________________________________________|_______|
-// |       |       |       |       |       |       |       |       |       |       |       |
-// |       |       |       |       |       |       |       |       |       |       |       |
-// |       |       |       |       |       |       |       |       |       |       |       |
-// |       |       |       |       |       |       |       |       |       |       |       |
-// |_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|

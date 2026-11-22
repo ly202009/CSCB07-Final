@@ -193,7 +193,7 @@ Square& Board::getSquare(int index){
 
   return *squares[index];
 }
-const Square& Board::getSquare(int index) const{ // We need this overload in order to allow constant references to use getSquare
+const Square& Board::(int index) const{ // We need this overload in order to allow constant references to use getSquare
   if(index > 39 || index < 0){
     throw runtime_error("Board::getSquare(index) index must be in [0, 39].");
   }
