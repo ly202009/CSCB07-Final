@@ -2,6 +2,8 @@
 #include <vector>
 #include <string>
 #include <iostream>
+#include <stdexcept>
+#include <fstream>
 #include "Observer.h"
 #include "Board.h"
 #include "Player.h"
@@ -10,9 +12,10 @@
 
 using namespace std;
 
-// const Board& board;
-// const vector<unique_ptr<Player>>& players;
-// vector<string> grid;
+// Helper function to get all the chars belonging to a square in grid
+char*** getCharsInSquare(int row, int col, vector<string>& grid){
+  // We know the dimensions of grid and each box, we only need to alter content within each box.
+}
 
 // Refresh only single cell in grid with new state, check index is in [0, 39]
 void TextDisplay::updateSquareCell(int squareIndex){
@@ -47,7 +50,15 @@ string TextDisplay::formatPlayersOnSquare(int squareIndex) const{
   if(squareIndex < 0 || squareIndex > 39) return;
   string tokens = "";
   // Check all players current index position, if matching, then add their token to tokens
-  
+  for(const auto& player : players){
+    if(player){
+      int pos = player->getPosition();
+      if(pos == squareIndex){
+        tokens += player->getToken();
+      }
+    }
+  }
+  return tokens;
 }
 
 // Initialize display data with board and player data
@@ -58,6 +69,17 @@ TextDisplay::TextDisplay(Board& board, vector<unique_ptr<Player>>& players): boa
   for(int i = 0; i < 56; i++){
     grid.push_back("");
   }
+
+  for(int i = 0; i < 89; i++){
+    grid[0] += '-';
+  }
+
+
+  for(int i = 0; i < 89; i++){ // Generate top horizontal of board
+
+  }
+
+  // Generate sides of board
 
 }
 // Update display when called by Subject
@@ -72,3 +94,62 @@ void TextDisplay::printBoard() const{
 void TextDisplay::printMessage(const string& msg) const{
   cout << msg << endl;
 }
+
+
+// Reference:
+// _________________________________________________________________________________________
+// |       |       |       |       |       |       |       |       |       |       |       |
+// |       |       |       |       |       |       |       |       |       |       |       |
+// |       |       |       |       |       |       |       |       |       |       |       |
+// |       |       |       |       |       |       |       |       |       |       |       |
+// |_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |_______|                                                                       |_______|
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |_______|                                                                       |_______|
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |            ______________________________________________             |       |
+// |_______|           |                                              |            |_______|
+// |       |           |  ###  ###  ##  ###   ##  ###   ##  #    #  # |            |       |
+// |       |           | #    #    #  # #  # #  # #  # #  # #    #  # |            |       |
+// |       |           |  ##  #    #### ###  #  # ###  #  # #     ##  |            |       |
+// |       |           |    # #    #  # #  # #  # #    #  # #     ##  |            |       |
+// |_______|           | ###   ### #  # ###   ##  #     ##  ####  ##  |            |_______|
+// |       |           |______________________________________________|            |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |_______|                                                                       |_______|
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |_______|                                                                       |_______|
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |_______|                                                                       |_______|
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |_______|                                                                       |_______|
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |       |                                                                       |       |
+// |_______|_______________________________________________________________________|_______|
+// |       |       |       |       |       |       |       |       |       |       |       |
+// |       |       |       |       |       |       |       |       |       |       |       |
+// |       |       |       |       |       |       |       |       |       |       |       |
+// |       |       |       |       |       |       |       |       |       |       |       |
+// |_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|
