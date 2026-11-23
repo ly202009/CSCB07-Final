@@ -18,12 +18,6 @@
 #include <stdexcept>
 
 using namespace std;
-
-const int OSAP_PAYOUT = 200;
-
-  // vector<unique_ptr<Square>> squares;
-  // unordered_map<MonopolyBlock, vector<OwnableProperty*>> monopolyLookup;
-  // unordered_map<string, OwnableProperty*> propertyByName;
   
 // Helper for unownable squares
 void Board::addSquare(unique_ptr<Square> sq){
@@ -127,7 +121,8 @@ void Board::movePlayer(Player& p, int steps){
   int newPos = p.getPosition() + steps;
   while(newPos > 39){
     newPos -= 40;
-    p.receive(OSAP_PAYOUT);
+    int osapPay = squares[0]->getPayout();
+    p.receive(osapPay);
   }
   while(newPos < 0){
     newPos += 40;
@@ -143,7 +138,8 @@ void Board::sendPlayerTo(Player& p, int targetIndex, bool collectOSAP){
     targetIndex += targetIndex> 39 ? -40 : 40;
   }
   if(collectOSAP && targetIndex < p.getPosition()){
-    p.receive(OSAP_PAYOUT);
+    int osapPay = squares[0]->getPayout();
+    p.receive(osapPay);
   }
   p.setPosition(targetIndex);
   notifyObservers();
