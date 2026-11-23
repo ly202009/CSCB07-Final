@@ -6,12 +6,11 @@ class Player;
 class GameController;
 
 class GoToTims : public UnownableProperty{
-  int exitFee;
-  int maxTurnsInLine;
+  int timsIndex;
   public:
-    GoToTims(const std::string& name, int index, int exitFee = 50, int maxTurnsInLine = 3);
-    // If p isInTimsLine(), then compare how many turns p has been in the line and either increase or force p to pay.
-    // Otherwise, do nothing.
+    // timsIndex is 30 by default, but this is changeable either here or in Board when constructing the square
+    GoToTims(const std::string& name, int index, int timsIndex = 30);
+    // Use game to send p to TimsLine, set p's inTimsLine to true
     void landOn(Player& p, GameController& game) override;
 };
 
