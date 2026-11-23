@@ -1,6 +1,7 @@
 #ifndef COLLECT_OSAP_H
 #define COLLECT_OSAP_H
 #include "UnownableProperty.h"
+#include <string>
 
 class Player;
 class GameController;
