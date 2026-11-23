@@ -3,7 +3,9 @@
 #include "UnownableProperty.h"
 #include "Player.h"
 #include "GameController.h"
+#include <string>
 
+// Very short class so no impl file for this one
 class RaccoonRaid : public UnownableProperty{
   public:
     RaccoonRaid(const std::string& name, int index): UnownableProperty{name, index}{}

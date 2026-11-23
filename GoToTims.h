@@ -1,6 +1,7 @@
 #ifndef GO_TO_TIMS_H
 #define GO_TO_TIMS_H
 #include "UnownableProperty.h"
+#include <string>
 
 class Player;
 class GameController;

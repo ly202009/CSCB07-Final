@@ -1,6 +1,7 @@
 #ifndef TIMS_LINE_H
 #define TIMS_LINE_H
 #include "UnownableProperty.h"
+#include <string>
 
 class Player;
 class GameController;
