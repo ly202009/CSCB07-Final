@@ -19,17 +19,17 @@ class Board : public Subject{
   std::unordered_map<std::string, OwnableProperty*> propertyByName;
   
   // Create all 40 squares and fill the lookup tables
-  void initSquares(RimCupManager& cups);
+  void initSquares();
 
   // Private helpers for initSquares
   void addSquare(std::unique_ptr<Square> sq);
-  void addBuilding(const std::string& name, MonopolyBlock block, int cost, int impCost, std::array<int, 6> tuitions);
+  void addBuilding(const std::string& name, MonopolyBlock block, int cost, int impCost, std::vector<int> tuitions);
   void addResidence(const std::string& name, int cost = 200);
   void addAthletic(const std::string& name, int cost = 150);
   
   public:
     // Constructor for Board
-    explicit Board(RimCupManager& cups);
+    explicit Board();
 
     // Move player p's position steps (positive or negative), resetting back to 0 if past 39 and adding collect OSAP
     // Resets to 39 if below 0

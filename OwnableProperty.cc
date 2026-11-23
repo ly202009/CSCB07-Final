@@ -1,7 +1,9 @@
 #include "OwnableProperty.h"
 #include "Player.h"
-#include "GameController.h"
+// #include "GameController.h"
 #include "Board.h"
+
+class GameController;
 
 OwnableProperty::OwnableProperty(const std::string &name, int index, int purchaseCost, MonopolyBlock block)
     : Square{name, index}, purchaseCost{purchaseCost}, mortgaged{false}, block{block}, owner{nullptr} {}
@@ -10,15 +12,16 @@ OwnableProperty::OwnableProperty(const std::string &name, int index, int purchas
 void OwnableProperty::landOn(Player &p, GameController &game){
     // if nobody owns it, GameController asks the player to buy it, or starts and auction
     if(owner == nullptr){
-        game.offerPurchase(p, *this);
+        // game.offerPurchase(p, *this);
         return;
     }
     
     // if u own property or mortgaged then no tuition
     if(owner == &p || mortgaged) return;
-    int tuition = calculateTuition(game.getLastDiceTotal(), game.getBoard());
+    int tuition = 0;
+    // int tuition = calculateTuition(game.getLastDiceTotal(), game.getBoard());
     if(!p.pay(tuition, *owner)){
-        game.enterDebtLoop(p, *owner, tuition);
+        // game.enterDebtLoop(p, *owner, tuition);
     }
 
 }
@@ -62,9 +65,9 @@ void OwnableProperty::transferOwnership(Player &newOwner, GameController &game){
     
     if(mortgaged){
         int fee = purchaseCost / 10;
-        if(!newOwner.payBank(fee)){
-            game.enterBankDebtLoop(newOwner, fee);
-        }
+        // if(!newOwner.payBank(fee)){
+        //     game.enterBankDebtLoop(newOwner, fee);
+        // }
     }
 
 }

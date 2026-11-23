@@ -1,7 +1,7 @@
 #include "Square.h"
 #include <string>
 #include "Player.h"
-#include "GameController.h"
+// #include "GameController.h"
 
 using namespace std;
 

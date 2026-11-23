@@ -1,6 +1,6 @@
 #include "Player.h"
 #include "OwnableProperty.h"
-#include "GameController.h"
+// #include "GameController.h"
 
 
 //ctor
@@ -88,9 +88,9 @@ void Player::transferAssetsTo(Player &playerTransferredTo, GameController &game)
     bankrupt = true;
     
     //step 4 charge fees and go into debpt with bank if cant 
-    if(mortgageFees > 0 && !playerTransferredTo.payBank(mortgageFees)){
-        game.enterBankDebtLoop(playerTransferredTo, mortgageFees);
-    }
+    // if(mortgageFees > 0 && !playerTransferredTo.payBank(mortgageFees)){
+    //     game.enterBankDebtLoop(playerTransferredTo, mortgageFees);
+    // }
 }
 
 std::vector<OwnableProperty*> Player::surrenderToBank(){
