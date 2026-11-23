@@ -48,7 +48,7 @@ int main(){
       cout << "Invalid command\n";
       continue;
     }
-    
+    txt.notify(board);
     txt.printBoard();
   }
   return 0;
