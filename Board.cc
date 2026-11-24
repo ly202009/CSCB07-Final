@@ -129,7 +129,6 @@ void Board::movePlayer(Player& p, int steps){
   }
 
   p.setPosition(newPos);
-  squares[newPos].landOn(); // Run the event after landing on the square
   notifyObservers();
 }
 
