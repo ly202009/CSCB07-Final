@@ -1,13 +1,13 @@
 #include <iostream>
 #include <stdexcept>
-#include "gamecontroller.h"
-#include "player.h"
-#include "board.h"
-#include "textdisplay.h"
-#include "dice.h"
-#include "rimcupmanager.h"
-#include "auctionmanager.h"
-#include "gameserializer.h"
+#include "GameController.h"
+#include "Player.h"
+#include "Board.h"
+#include "TextDisplay.h"
+#include "Dice.h"
+#include "RimCupManager.h"
+#include "AuctionManager.h"
+#include "GameSerializer.h"
 
 using namespace std;
 
@@ -51,11 +51,31 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
     // 5. Handle the square the player lands on.
 }
 
+//move to next player that isn't bankrupt
 void GameController::nextTurn() {
-    //TODO:
-    // 1. Move to the next non-bankrupt player.
-    // 2. Reset hasRolledThisTurn.
-    // 3. Reset any turn-specific state.
+    //checking if player exists
+    if (players.empty()) {
+        throw runtime_error("No players available.");
+    }
+    //player counter (don't want infinite loop if everyone is bankrupt)
+    int checked = 0;
+    //move player
+    do {
+        //0 = p1, 1 = p2, 2 = p3, 3 = p4
+        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+    }
+    checked++;
+    //skipping bankrupt players
+    while (players[currentPlayerIndex]->isBankrupt()
+        && checked < static_cast<int>(players.size()));
+    //Reset turn for next player
+    hasRolledThisTurn = false;
+
+    //checking if we've checked all players without finding active one
+    if (checked == static_cast<int>(players.size()) &&
+        players[currentPlayerIndex]->isBankrupt()) {
+        checkWinCondition();
+    }
 }
 
 
@@ -232,4 +252,3 @@ bool GameController::isTestingMode() {
 void GameController::setInTuitionDecision(bool inTuition) {
     inTuitionDecision = inTuition;
 }
-
