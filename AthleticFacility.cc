@@ -2,8 +2,8 @@
 #include "Board.h"
 #include "Player.h"
 
-AthleticFacility::AthleticFacility(const std::string &name, int index)
-    : OwnableProperty{name, index, 150, MonopolyBlock::AthleticBlock},
+AthleticFacility::AthleticFacility(const std::string &name, int index, MonopolyBlock block, int purchaseCost)
+    : OwnableProperty{name, index, purchaseCost, block},
       oneOwnedMultiplier{4}, twoOwnedMultiplier{10} {}
 
 int AthleticFacility::calculateTuition(int diceRoll, const Board &board) const {

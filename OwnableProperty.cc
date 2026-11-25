@@ -2,25 +2,43 @@
 #include "Player.h"
 #include "GameController.h"
 #include "Board.h"
+#include "Dice.h"
+#include "AuctionManager.h"
+#include <string>
+#include <vector>
 
 OwnableProperty::OwnableProperty(const std::string &name, int index, int purchaseCost, MonopolyBlock block)
     : Square{name, index}, purchaseCost{purchaseCost}, mortgaged{false}, block{block}, owner{nullptr} {}
 
 // -- LANDING --
-void OwnableProperty::landOn(Player &p, GameController &game){
-    // if nobody owns it, GameController asks the player to buy it, or starts and auction
-    if(owner == nullptr){
-        game.offerPurchase(p, *this);
+void OwnableProperty::landOn(Player &p, GameController &game) {
+    // if nobody owns it, ask the player to buy it. If they say no (or can't pay), auction it
+    if (owner == nullptr) {
+        std::vector<std::string> choices{"yes", "no"};
+        std::string answer = game.promptChoice("Would you like to buy " + name + "? (yes/no)", choices);
+
+        // Keep asking until we get a valid answer
+        while (answer != "yes" && answer != "no") {
+            answer = game.promptChoice("Invalid answer. Please type yes or no.", choices);
+        }
+
+        if (answer == "yes" && p.payBank(purchaseCost)) {
+            owner = &p;
+            p.addProperty(*this);
+            return;
+        }
+        game.getAuctionManager().startAuction(*this, game.getActivePlayersList(), game);
         return;
     }
-    
-    // if u own property or mortgaged then no tuition
-    if(owner == &p || mortgaged) return;
-    int tuition = calculateTuition(game.getLastDiceTotal(), game.getBoard());
-    if(!p.pay(tuition, *owner)){
+
+    // Own property, or mortgaged: then no tuition.
+    if (owner == &p || mortgaged) return;
+
+    Dice &dice = game.getDice();
+    int tuition = calculateTuition(dice.getDie1() + dice.getDie2(), game.getBoard());
+    if (!p.pay(tuition, *owner)) {
         game.enterDebtLoop(p, *owner, tuition);
     }
-
 }
 
 // MORTAGes
