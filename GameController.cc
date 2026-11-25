@@ -43,12 +43,74 @@ void GameController::initNewGame() {
 
 //--TURN MANAGEMENT--
 void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
-    //TODO:
-    // 1. Check whether the player is allowed to roll.
-    // 2. Roll normally or use the testing dice values.
-    // 3. Check for doubles.
-    // 4. Move the active player.
-    // 5. Handle the square the player lands on.
+    //check whether game components exist
+    if (!board || !dice) {
+        throw runtime_error("Board has not been initialized.");
+    }
+
+    //check if player is allowed to roll
+    if (inDebtState || inTuitionDecision) {
+        throw runtime_error("cannot roll, resolving other action");
+    }
+
+    if (hasRolledThisTurn) {
+        throw runtime_error("You have already rolled this turn");
+    }
+    Player& player = getActivePlayer();
+
+    if (player.isBankrupt()) {
+        throw runtime_error("Bankrupt players can't roll");
+    }
+
+    //temp -> timsline not handled yet
+    if (player.isInTimsLine()) {
+        throw runtime_error("tims line roll handling not yet implemented");
+    }
+
+    //<<ROLL DICE>>
+    int total;
+
+    if (isTestingRoll) {
+        if (!testingMode) {
+            throw runtime_error("Testing mode not enabled");
+        }
+
+        total = dice->rollTesting(d1,d2);
+    }
+    else {
+        total = dice->roll();
+    }
+
+    //check for doubles
+    bool doubles = dice->isDoubles();
+
+    //3 consec. doubles sends player to tims line
+    if (doubles && dice->getDoublesStreak() == 3) {
+
+        player.setInTimsLine(true);
+        player.setTurnsInTimsLine(0);
+
+        board->sendPlayerTo(player, 10, false);
+
+        dice->resetStreak();
+        hasRolledThisTurn = true;
+
+        return;
+    }
+
+    //Move player
+    board->movePlayer(player, total);
+    board->getSquare(player.getPosition()).landOn(player, *this);
+
+    //Check if player can roll again
+    if (player.isInTimsLine() || inDebtState || inTuitionDecision) {
+        hasRolledThisTurn = true;
+    } else if (doubles) {
+        hasRolledThisTurn = false;
+    } else {
+        //Normal roll ends the player turn
+        hasRolledThisTurn = true;
+    }
 }
 
 //move to next player that isn't bankrupt
