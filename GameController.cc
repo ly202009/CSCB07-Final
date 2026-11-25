@@ -8,6 +8,7 @@
 #include "RimCupManager.h"
 #include "AuctionManager.h"
 #include "GameSerializer.h"
+#include "OwnableProperty.h"
 
 using namespace std;
 
@@ -29,15 +30,29 @@ GameController::~GameController() = default;
 
 //--GAME INITIALIZATION--
 void GameController::initNewGame() {
-    // TODO:
-    // 1. Create RimCupManager.
-    // 2. Create Board using RimCupManager.
-    // 3. Create and initialize players.
-    // 4. Create Dice.
-    // 5. Create AuctionManager.
-    // 6. Create GameSerializer.
-    // 7. Create TextDisplay using Board and players.
-    // 8. Attach TextDisplay to Board as an observer.
+    rimCupManager = make_unique<RimCupManager>();
+
+    board = make_unique<Board>();
+
+    dice = make_unique<Dice>();
+
+    //dummies
+    players.push_back(make_unique<Player>("Alice", 'G'));
+    players.push_back(make_unique<Player>("Bob", 'B'));
+
+    display = make_unique<TextDisplay>(*board, players);
+    board->attach(*display);
+
+    //AuctionManager
+    //GameSerializer
+    currentPlayerIndex = 0;
+    hasRolledThisTurn = false;
+    testingMode = false;
+    inTuitionDecision = false;
+    inDebtState = false;
+    playerInDebt = nullptr;
+    creditorPlayer = nullptr;
+    amountOwed = 0;
 }
 
 
@@ -146,7 +161,32 @@ bool GameController::improveProperty(
     const string& propertyName,
     bool isBuy
 ) {
-    //TODO: Validate and buy or sell an improvement.
+    if (!board) {
+        return false;
+    }
+    //Check whether property exists
+    if (!board->hasProperty(propertyName)) {
+        return false;
+    }
+    Player& player = getActivePlayer();
+
+    OwnableProperty& property = board->getProperty(propertyName);
+
+    if (property.getOwner() != &player) {
+        return false;
+    }
+
+    if (block == MonopolyBlock::ResidenceBlock ||
+        block == MonopolyBlock::AthleticBlock) {
+        return false;
+    }
+    if (!board->isMonopolyOwned(block, player)) {
+        return false;
+    }
+
+    //TODO: Convert property to CampusBuilding.
+    //TODO: Buy or sell improvements.
+    //waiting for CampusBuilding
     return false;
 }
 
@@ -154,8 +194,29 @@ bool GameController::mortgageProperty(
     const string& propertyName,
     bool isMortgage
 ) {
-    //TODO: Validate and mortgage or unmortgage property.
-    return false;
+    //check if board exists
+    if (!board) {
+        return false;
+    }
+    //check if property exists
+    if (!board->hasProperty(propertyName)) {
+        retunr false;
+    }
+
+    Player& player = getActivePlayer();
+
+    //Find property
+    OwnableProperty& property = board->getProperty(propertyName);
+
+    if (property.getOwner() != &player) {
+        return false;
+    }
+
+    //Mortgage the property
+    if (isMortgage) {
+        return property.mortgage();
+    }
+    return property.unmortgage(false);
 }
 
 
