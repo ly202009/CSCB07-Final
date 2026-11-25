@@ -13,6 +13,7 @@ class RimCupManager;
 class AuctionManager;
 class GameSerializer;
 class Player;
+class CommandInterpreter;
 
 class GameController {
     //game components
@@ -22,6 +23,7 @@ class GameController {
     std::unique_ptr<RimCupManager> rimCupManager;
     std::unique_ptr<AuctionManager> auctionManager;
     std::unique_ptr<GameSerializer> serializer;
+    std::unique_ptr<CommandInterpreter> commandInterpreter;
 
     //players participating
     std::vector<std::unique_ptr<Player>> players;
@@ -63,6 +65,11 @@ public:
     void initNewGame();
     void executeRoll(int d1, int d2, bool isTestingRoll);
     void nextTurn();
+    
+    std::string promptChoice(
+    const std::string& prompt,
+    const std::vector<std::string>& choices
+    );
 
     //Property management
     bool improveProperty(const std::string& propertyName, bool isBuy);

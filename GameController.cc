@@ -9,6 +9,7 @@
 #include "AuctionManager.h"
 #include "GameSerializer.h"
 #include "OwnableProperty.h"
+#include "CommandInterpreter.h"
 
 using namespace std;
 
@@ -30,6 +31,7 @@ GameController::~GameController() = default;
 
 //--GAME INITIALIZATION--
 void GameController::initNewGame() {
+    interpreter = make_unique<CommandInterpreter>(*this);
     rimCupManager = make_unique<RimCupManager>();
 
     board = make_unique<Board>();
@@ -153,6 +155,13 @@ void GameController::nextTurn() {
         players[currentPlayerIndex]->isBankrupt()) {
         checkWinCondition();
     }
+}
+
+string GameController::promptChoice(
+    const string& prompt,
+    const vector<string>& choices
+) {
+    return interpreter->promptChoice(prompt, choices);
 }
 
 
