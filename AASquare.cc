@@ -31,11 +31,11 @@ int AASquare::rollFinancialEvent(){
   return odds[pick];
 }
 
-AASquare::AASquare(string& name, int index, RimCupManager& rimCupManager): UnownableProperty{name, index}, rimCupManager{RimCupManager}{}
+AASquare::AASquare(string& name, int index, RimCupManager& rimCupManager): UnownableProperty{name, index}, rimCupManager{rimCupManager}{}
 
 void AASquare::landOn(Player& p, GameController& game){
   // First try to give p a rollUpTheRim
-  if(rimCupManager.tryAward(p)){
+  if(rimCupManager.tryAwardCup(p)){
     return; // Successfully got an award
   }
 
