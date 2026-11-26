@@ -12,7 +12,6 @@
 #include "SLSquare.h"
 #include "AASquare.h"
 #include "RimCupManager.h"
-#include <array>
 #include <utility>
 #include <iostream>
 #include <stdexcept>
@@ -25,7 +24,7 @@ void Board::addSquare(unique_ptr<Square> sq){
 };
 
 // Helper for academic buildings (adds squares, monopolyLookup, and propertyByName)
-void Board::addBuilding(const string& name, MonopolyBlock block, int cost, int impCost, array<int, 6> tuitions){
+void Board::addBuilding(const string& name, MonopolyBlock block, int cost, int impCost, vector<int> tuitions){
   int idx = static_cast<int>(squares.size());
   auto prop = make_unique<CampusBuilding>(name, idx, block, cost, impCost, tuitions);
   OwnableProperty* raw = prop.get();

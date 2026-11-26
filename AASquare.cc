@@ -31,7 +31,7 @@ int AASquare::rollFinancialEvent(){
   return odds[pick];
 }
 
-AASquare::AASquare(string& name, int index, RimCupManager& rimCupManager): UnownableProperty{name, index}, rimCupManager{rimCupManager}{}
+AASquare::AASquare(const string& name, int index, RimCupManager& rimCupManager): UnownableProperty{name, index}, rimCupManager{rimCupManager}{}
 
 void AASquare::landOn(Player& p, GameController& game){
   // First try to give p a rollUpTheRim

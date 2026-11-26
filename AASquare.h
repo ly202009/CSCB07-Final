@@ -10,9 +10,9 @@ class AASquare: public UnownableProperty{
   RimCupManager& rimCupManager;
   int rollFinancialEvent();
   public:
-    AASquare(std::string& name, int index, RimCupManager& rimCupManager);
+    AASquare(const std::string& name, int index, RimCupManager& rimCupManager);
 
     void landOn(Player& p, GameController& game) override;
-}
+};
 
 #endif

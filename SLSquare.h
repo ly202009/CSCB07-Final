@@ -10,9 +10,9 @@ class SLSquare: public UnownableProperty{
   RimCupManager& rimCupManager;
   int rollMovementOffset();
   public:
-    SLSquare(std::string& name, int index, RimCupManager& rimCupManager);
+    SLSquare(const std::string& name, int index, RimCupManager& rimCupManager);
 
     void landOn(Player& p, GameController& game) override;
-}
+};
 
 #endif
