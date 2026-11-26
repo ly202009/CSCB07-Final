@@ -1,7 +1,7 @@
 #include "Subject.h"
 #include <algorithm>
 #include <vector>
-#include <Observer.h>
+#include "Observer.h"
 
 using namespace std;
 

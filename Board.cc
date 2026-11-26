@@ -12,18 +12,11 @@
 #include "SLSquare.h"
 #include "AASquare.h"
 #include "RimCupManager.h"
-#include <array>
 #include <utility>
 #include <iostream>
 #include <stdexcept>
 
 using namespace std;
-
-const int OSAP_PAYOUT = 200;
-
-  // vector<unique_ptr<Square>> squares;
-  // unordered_map<MonopolyBlock, vector<OwnableProperty*>> monopolyLookup;
-  // unordered_map<string, OwnableProperty*> propertyByName;
   
 // Helper for unownable squares
 void Board::addSquare(unique_ptr<Square> sq){
@@ -31,7 +24,7 @@ void Board::addSquare(unique_ptr<Square> sq){
 };
 
 // Helper for academic buildings (adds squares, monopolyLookup, and propertyByName)
-void Board::addBuilding(const string& name, MonopolyBlock block, int cost, int impCost, array<int, 6> tuitions){
+void Board::addBuilding(const string& name, MonopolyBlock block, int cost, int impCost, vector<int> tuitions){
   int idx = static_cast<int>(squares.size());
   auto prop = make_unique<CampusBuilding>(name, idx, block, cost, impCost, tuitions);
   OwnableProperty* raw = prop.get();
@@ -127,7 +120,8 @@ void Board::movePlayer(Player& p, int steps){
   int newPos = p.getPosition() + steps;
   while(newPos > 39){
     newPos -= 40;
-    p.receive(OSAP_PAYOUT);
+    int osapPay = squares[0]->getPayout();
+    p.receive(osapPay);
   }
   while(newPos < 0){
     newPos += 40;
@@ -143,7 +137,8 @@ void Board::sendPlayerTo(Player& p, int targetIndex, bool collectOSAP){
     targetIndex += targetIndex> 39 ? -40 : 40;
   }
   if(collectOSAP && targetIndex < p.getPosition()){
-    p.receive(OSAP_PAYOUT);
+    int osapPay = squares[0]->getPayout();
+    p.receive(osapPay);
   }
   p.setPosition(targetIndex);
   notifyObservers();
@@ -193,7 +188,7 @@ Square& Board::getSquare(int index){
 
   return *squares[index];
 }
-const Square& Board::(int index) const{ // We need this overload in order to allow constant references to use getSquare
+const Square& Board::getSquare(int index) const{ // We need this overload in order to allow constant references to use getSquare
   if(index > 39 || index < 0){
     throw runtime_error("Board::getSquare(index) index must be in [0, 39].");
   }
