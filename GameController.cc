@@ -11,6 +11,7 @@
 #include "OwnableProperty.h"
 #include "CommandInterpreter.h"
 #include "CampusBuilding.h"
+#include "CommandInterpreter.h"
 
 using namespace std;
 
@@ -531,6 +532,17 @@ AuctionManager& GameController::getAuctionManager() {
     }
 
     return *auctionManager;
+}
+
+//starting commandInterpreter's command loop
+void GameController::runCommandLoop() {
+    if (!commandInterpreter) {
+        throw std::runtime_error(
+            "Command interpreter has not been initialized."
+        );
+    }
+
+    commandInterpreter->runCommandLoop();
 }
 
 

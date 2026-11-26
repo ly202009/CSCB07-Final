@@ -61,8 +61,9 @@ public:
     GameController(const GameController&) = delete;
     GameController& operator=(const GameController&) = delete;
 
-    //Game initialization and turn management
+    //Game initialization, command loop, and turn management
     void initNewGame();
+    void runCommandLoop();
     void executeRoll(int d1, int d2, bool isTestingRoll);
     void nextTurn();
 

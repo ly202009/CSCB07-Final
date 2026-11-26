@@ -1,0 +1,324 @@
+
+#include "CommandInterpreter.h"
+#include "GameController.h"
+#include "Player.h"
+
+#include <iostream>
+#include <sstream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <cctype>
+
+using namespace std;
+
+//constr
+CommandInterpreter::CommandInterpreter(GameController& game)
+    : game{game} {}
+
+//Main command loop
+void CommandInterpreter::runCommandLoop() {
+    string line;
+
+    cout << "\nWelcome to Scarbopoly! (Monopoly but in the hood)\n";
+    cout << "Enter a command to begin playing.\n";
+
+    while (true) {
+        cout << "> ";
+
+        if (!getline(cin, line)) {
+            break;
+        }
+
+        if (!processCommand(line)) {
+            break;
+        }
+    }
+
+    cout << "Game command loop ended.\n";
+}
+
+//Prompt user to choose from valid options
+string CommandInterpreter::promptChoice(
+    const string& promptMsg,
+    const vector<string>& validChoices
+) {
+    string choice;
+
+    while (true) {
+        cout << promptMsg << "\n";
+
+        for (const string& option : validChoices) {
+            cout << "  " << option << "\n";
+        }
+
+        cout << "> ";
+
+        if (!getline(cin, choice)) {
+            return "";
+        }
+
+        for (const string& option : validChoices) {
+            if (choice == option) {
+                return choice;
+            }
+        }
+
+        cout << "Invalid choice. Please try again.\n";
+    }
+}
+
+//Check if string = a positive integer amount of money
+static bool isMoneyAmount(const string& value) {
+    if (value.empty()) {
+        return false;
+    }
+
+    for (char c : value) {
+        if (!isdigit(static_cast<unsigned char>(c))) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+//Process one command
+bool CommandInterpreter::processCommand(const string& line) {
+    stringstream input{line};
+
+    vector<string> args;
+    string word;
+
+    while (input >> word) {
+        args.push_back(word);
+    }
+
+    //Ignore empty input
+    if (args.empty()) {
+        return true;
+    }
+
+    string command = args[0];
+
+    try {
+        //ROLL
+        if (command == "roll") {
+            if (args.size() != 1) {
+                cout << "Usage: roll\n";
+                return true;
+            }
+
+            game.executeRoll(0, 0, false);
+        }
+
+        //NEXT
+        else if (command == "next") {
+            if (args.size() != 1) {
+                cout << "Usage: next\n";
+                return true;
+            }
+
+            game.nextTurn();
+        }
+
+        //TRADE
+        else if (command == "trade") {
+            if (args.size() != 4) {
+                cout << "Usage: trade <name> <give> <receive>\n";
+                return true;
+            }
+
+            string targetName = args[1];
+            string give = args[2];
+            string receive = args[3];
+
+            // Reject money-for-money trades
+            if (isMoneyAmount(give) && isMoneyAmount(receive)) {
+                cout << "Invalid trade: you cannot trade money for money.\n";
+                return true;
+            }
+
+            // Check whether the target player exists
+            if (!game.hasPlayer(targetName)) {
+                cout << "Player not found: " << targetName << "\n";
+                return true;
+            }
+
+            Player& currentPlayer = game.getActivePlayer();
+            Player& targetPlayer = game.getPlayerByName(targetName);
+
+            if (&currentPlayer == &targetPlayer) {
+                cout << "You cannot trade with yourself.\n";
+                return true;
+            }
+
+            // Ask the other player whether they accept the offer
+            cout << currentPlayer.getName() << " offers "
+                 << give << " to " << targetPlayer.getName()
+                 << " in exchange for " << receive << ".\n";
+
+            string response = promptChoice(
+                targetPlayer.getName() + ", do you accept this trade?",
+                {"accept", "reject"}
+            );
+
+            if (response == "accept") {
+                if (game.tryTrade(
+                    currentPlayer,
+                    targetPlayer,
+                    give,
+                    receive
+                )) {
+                    cout << "Trade completed successfully.\n";
+                } else {
+                    cout << "Trade could not be completed.\n";
+                }
+            } else if (response == "reject") {
+                cout << "Trade rejected.\n";
+            } else {
+                cout << "Trade cancelled.\n";
+            }
+        }
+
+        //IMPROVE
+        else if (command == "improve") {
+            if (args.size() < 3) {
+                cout << "Usage: improve <property> buy/sell\n";
+                return true;
+            }
+
+            string action = args.back();
+
+            // Combine everything between "improve" and "buy/sell"
+            string propertyName;
+
+            for (size_t i = 1; i < args.size() - 1; ++i) {
+                if (!propertyName.empty()) {
+                    propertyName += " ";
+                }
+
+                propertyName += args[i];
+            }
+
+            if (action != "buy" && action != "sell") {
+                cout << "Improvement action must be buy or sell.\n";
+                return true;
+            }
+
+            bool isBuy = (action == "buy");
+
+            if (game.improveProperty(propertyName, isBuy)) {
+                cout << "Improvement action successful.\n";
+            } else {
+                cout << "Could not complete improvement action.\n";
+            }
+        }
+
+        //MORTGAGE
+        else if (command == "mortgage") {
+            if (args.size() < 2) {
+                cout << "Usage: mortgage <property>\n";
+                return true;
+            }
+
+            string propertyName;
+
+            for (size_t i = 1; i < args.size(); ++i) {
+                if (!propertyName.empty()) {
+                    propertyName += " ";
+                }
+
+                propertyName += args[i];
+            }
+
+            if (game.mortgageProperty(propertyName, true)) {
+                cout << "Property successfully mortgaged.\n";
+            } else {
+                cout << "Could not mortgage this property.\n";
+            }
+        }
+
+        //UNMORTGAGE
+        else if (command == "unmortgage") {
+            if (args.size() < 2) {
+                cout << "Usage: unmortgage <property>\n";
+                return true;
+            }
+
+            string propertyName;
+
+            for (size_t i = 1; i < args.size(); ++i) {
+                if (!propertyName.empty()) {
+                    propertyName += " ";
+                }
+
+                propertyName += args[i];
+            }
+
+            if (game.mortgageProperty(propertyName, false)) {
+                cout << "Property successfully unmortgaged.\n";
+            } else {
+                cout << "Could not unmortgage this property.\n";
+            }
+        }
+
+        //BANKRUPTCY
+        else if (command == "bankrupt") {
+            if (args.size() != 1) {
+                cout << "Usage: bankrupt\n";
+                return true;
+            }
+
+            game.declareBankruptcy();
+        }
+
+        //ASSETS
+        else if (command == "assets") {
+            if (args.size() != 1) {
+                cout << "Usage: assets\n";
+                return true;
+            }
+
+            game.printAssets(false);
+        }
+
+        //ALL
+        else if (command == "all") {
+            if (args.size() != 1) {
+                cout << "Usage: all\n";
+                return true;
+            }
+
+            game.printAssets(true);
+        }
+
+        //SAVE
+        else if (command == "save") {
+            if (args.size() != 2) {
+                cout << "Usage: save <filename>\n";
+                return true;
+            }
+
+            game.saveState(args[1]);
+            cout << "Game saved.\n";
+        }
+
+        //QUIT
+        else if (command == "quit") {
+            cout << "Exiting Scarbopoly.\n";
+            return false;
+        }
+
+        //UNKNOWN COMMAND
+        else {
+            cout << "Unknown command: " << command << "\n";
+            cout << "Please enter a valid command.\n";
+        }
+    }
+    catch (const exception& e) {
+        cout << "Error: " << e.what() << "\n";
+    }
+
+    return true;
+}
