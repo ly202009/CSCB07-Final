@@ -10,6 +10,7 @@
 #include "GameSerializer.h"
 #include "OwnableProperty.h"
 #include "CommandInterpreter.h"
+#include "CampusBuilding.h"
 
 using namespace std;
 
@@ -31,7 +32,7 @@ GameController::~GameController() = default;
 
 //--GAME INITIALIZATION--
 void GameController::initNewGame() {
-    interpreter = make_unique<CommandInterpreter>(*this);
+    commandInterpreter = make_unique<CommandInterpreter>(*this);
     rimCupManager = make_unique<RimCupManager>();
 
     board = make_unique<Board>();
@@ -161,7 +162,11 @@ string GameController::promptChoice(
     const string& prompt,
     const vector<string>& choices
 ) {
-    return interpreter->promptChoice(prompt, choices);
+    if (!commandInterpreter) {
+        throw runtime_error("CommandInterpreter has not been initialized.");
+    }
+
+    return commandInterpreter->promptChoice(prompt, choices);
 }
 
 
@@ -170,6 +175,7 @@ bool GameController::improveProperty(
     const string& propertyName,
     bool isBuy
 ) {
+
     if (!board) {
         return false;
     }
@@ -180,8 +186,13 @@ bool GameController::improveProperty(
     Player& player = getActivePlayer();
 
     OwnableProperty& property = board->getProperty(propertyName);
+    MonopolyBlock block = property.getBlock();
 
     if (property.getOwner() != &player) {
+        return false;
+    }
+
+    if (property.isMortgaged()) {
         return false;
     }
 
@@ -193,10 +204,19 @@ bool GameController::improveProperty(
         return false;
     }
 
-    //TODO: Convert property to CampusBuilding.
-    //TODO: Buy or sell improvements.
-    //waiting for CampusBuilding
-    return false;
+    //Convert OwnableProperty into CampusBuilding.
+    CampusBuilding* building = dynamic_cast<CampusBuilding*>(&property);
+
+    if (building == nullptr) {
+        return false;
+    }
+
+    //Buy or sell an improvement.
+    if (isBuy) {
+        return building->buyImprovements(*board);
+    }
+
+    return building->sellImprovements(*board);
 }
 
 bool GameController::mortgageProperty(
@@ -209,7 +229,7 @@ bool GameController::mortgageProperty(
     }
     //check if property exists
     if (!board->hasProperty(propertyName)) {
-        retunr false;
+        return false;
     }
 
     Player& player = getActivePlayer();
@@ -256,22 +276,153 @@ bool GameController::validateTradeTerms(
 
 //--DEBT AND BANKRUPTCY--
 void GameController::enterDebtLoop(
-    Player& playerInDebt,
-    Player& playerOwedTo,
-    int amountOwed
+    Player& debtor,
+    Player& creditor,
+    int debt
 ) {
-    //TODO: Handle debt owed to another player.
+    if (debt <= 0) return;
+
+    inDebtState = true;
+    playerInDebt = &debtor;
+    creditorPlayer = &creditor;
+    amountOwed = debt;
+
+    //make sure debtor isn't bankrupt and has less money than amount owed
+    while (debtor.getMoney() < amountOwed && !debtor.isBankrupt()) {
+        //debt message
+        cout << debtor.getName() << " owes "
+             << creditor.getName() << " $" << amountOwed << ".\n";
+
+        cout << "Current money: $" << debtor.getMoney() << "\n";
+
+        string choice = promptChoice(
+            "How would you like to resolve your debt?",
+            {"mortgage", "sell improvements", "trade", "bankrupt"}
+        );
+
+        if (choice == "mortgage") {
+            //TODO: Let the player select a property to mortgage.
+        }
+        else if (choice == "sell improvements") {
+            //TODO: Let the player select a building and sell improvements.
+        }
+        else if (choice == "trade") {
+            //TODO: Let the player arrange a trade with another player.
+        }
+        else if (choice == "bankrupt") {
+            declareBankruptcy();
+            return;
+        }
+    }
+
+    //Player has enough money to pay the creditor.
+    if (!debtor.isBankrupt()) {
+        if (debtor.pay(amountOwed, creditor)) {
+            cout << debtor.getName() << " paid $"
+                 << amountOwed << " to "
+                 << creditor.getName() << ".\n";
+        }
+    }
+
+    inDebtState = false;
+    playerInDebt = nullptr;
+    creditorPlayer = nullptr;
+    amountOwed = 0;
 }
 
 void GameController::enterBankDebtLoop(
-    Player& playerInDebt,
-    int amountOwed
+    Player& debtor,
+    int debt
 ) {
-    //TODO: Handle debt owed to the bank.
+    if (debt <= 0) return;
+
+    inDebtState = true;
+    playerInDebt = &debtor;
+    creditorPlayer = nullptr;
+    amountOwed = debt;
+    //make sure player isn't bankrupt and has less money than owed
+    while (debtor.getMoney() < amountOwed && !debtor.isBankrupt()) {
+
+        cout << debtor.getName() << " owes the Bank $"
+             << amountOwed << ".\n";
+
+        cout << "Current money: $" << debtor.getMoney() << "\n";
+
+        string choice = promptChoice(
+            "How would you like to resolve your debt?",
+            {"mortgage", "sell improvements", "trade", "bankrupt"}
+        );
+
+        if (choice == "mortgage") {
+            // TODO: Let the player select a property to mortgage.
+        }
+        else if (choice == "sell improvements") {
+            // TODO: Let the player select a building and sell improvements.
+        }
+        else if (choice == "trade") {
+            // TODO: Let the player arrange a trade with another player.
+        }
+        else if (choice == "bankrupt") {
+            declareBankruptcy();
+            return;
+        }
+    }
+
+    //player has enough money to pay the Bank.
+    if (!debtor.isBankrupt()) {
+        if (debtor.payBank(amountOwed)) {
+            cout << debtor.getName() << " paid $"
+                 << amountOwed << " to the Bank.\n";
+        }
+    }
+
+    inDebtState = false;
+    playerInDebt = nullptr;
+    creditorPlayer = nullptr;
+    amountOwed = 0;
 }
 
 void GameController::declareBankruptcy() {
-    //TODO: Handle bankruptcy and transfer or surrender assets.
+    if (playerInDebt == nullptr) {
+        return;
+    }
+
+    Player* bankruptPlayer = playerInDebt;
+    Player* creditor = creditorPlayer;
+
+    cout << bankruptPlayer->getName()
+         << " has declared bankruptcy!\n";
+
+    //Clear the current debt state before transferring assets.
+    inDebtState = false;
+    playerInDebt = nullptr;
+    creditorPlayer = nullptr;
+    amountOwed = 0;
+
+    if (creditor != nullptr) {
+
+        // Bankruptcy owed to another player.
+        cout << bankruptPlayer->getName()
+             << "'s assets are transferred to "
+             << creditor->getName() << ".\n";
+
+        bankruptPlayer->transferAssetsTo(*creditor, *this);
+
+    } else {
+
+        // Bankruptcy owed to the Bank.
+        cout << bankruptPlayer->getName()
+             << "'s properties are returned to the Bank.\n";
+
+        bankruptPlayer->surrenderToBank();
+
+        // Destroy the bankrupt player's Roll Up the Rim cups.
+        bankruptPlayer->setRimCups(0);
+
+        //TODO: Update RimCupManager's active cup count.
+    }
+
+    checkWinCondition();
 }
 
 
@@ -288,7 +439,20 @@ void GameController::printAssets(bool allPlayers) {
 }
 
 bool GameController::checkWinCondition() {
-    // TODO: Check whether only one active player remains.
+    vector<Player*> activePlayers = getActivePlayersList();
+
+    //Game ends when one or fewer active players remain.
+    if (activePlayers.size() <= 1) {
+
+        if (activePlayers.size() == 1) {
+            cout << "\nGame Over! "
+                 << activePlayers[0]->getName()
+                 << " wins!\n";
+        }
+
+        return true;
+    }
+
     return false;
 }
 

@@ -65,7 +65,7 @@ public:
     void initNewGame();
     void executeRoll(int d1, int d2, bool isTestingRoll);
     void nextTurn();
-    
+
     std::string promptChoice(
     const std::string& prompt,
     const std::vector<std::string>& choices
@@ -87,7 +87,7 @@ public:
     void enterDebtLoop(
         Player& playerInDebt,
         Player& playerOwedTo,
-        int amountOwed
+        int debt
     );
 
     void enterBankDebtLoop(
