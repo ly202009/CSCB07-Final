@@ -37,6 +37,7 @@ SLSquare::SLSquare(const string& name, int index, RimCupManager& rimCupManager):
 void SLSquare::landOn(Player& p, GameController& game){
   // First try to give p a rollUpTheRim
   if(rimCupManager.tryAwardCup(p)){
+    game.printMessage(p.getName() + " won a Roll Up the Rim Cup!");
     return; // Successfully got an award
   }
 
@@ -55,10 +56,12 @@ void SLSquare::landOn(Player& p, GameController& game){
     board.sendPlayerTo(p, 10, false);
     p.setInTimsLine(true);
     p.setTurnsInTimsLine(0);
+    game.printMessage(p.getName() + " was sent to Tims Line!");
     // Turn should just end just like go to jail in Monopoly
     return;
   }else if(roll == 1){ // Consider this Advance To OSAP
     board.sendPlayerTo(p, 0, true); // Board should handle OSAP collection itself
+    game.printMessage(p.getName() + " advanced to Collect OSAP!");
     return;
   }
 
@@ -66,6 +69,6 @@ void SLSquare::landOn(Player& p, GameController& game){
   int steps = rollMovementOffset();
   board.movePlayer(p, steps);
   // We also need to broadcast the message of how many steps the player moved and where they are:
-  game.printMessage("Moved " + steps + " steps. " + p.getName() + " is now on " board.getSquare(p.getPosition()).getName() + ".");
+  game.printMessage("Moved " + to_string(steps) + " steps. " + p.getName() + " is now on " board.getSquare(p.getPosition()).getName() + ".");
   board.getSquare(p.getPosition()).landOn(p, game);
 }
