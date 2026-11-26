@@ -1,15 +1,16 @@
-#
+#include "CoopFeeSquare.h"
 #include "UnownableProperty.h"
+#include "Player.h"
+#include "GameController.h"
 #include <string>
-class Player;
-class GameController;
 
-class CoopFeeSquare: public UnownableProperty{
-  int coopFee;
-  public:
-    CoopFeeSquare(const std::string& name, int index, int coopFee);
+using namespace std;
 
-    void landOn(Player& p, GameController& game) override;
+CoopFeeSquare::CoopFeeSquare(const string& name, int index, int coopFee):
+    UnownableProperty{name, index}, coopFee{coopFee}{}
+
+void CoopFeeSquare::landOn(Player& p, GameController& game){ // Immediately pay 150 to university
+  if(!p.payBank(coopFee)){
+    game.enterBankDebtLoop(p, coopFee);
+  }
 }
-
-#endif

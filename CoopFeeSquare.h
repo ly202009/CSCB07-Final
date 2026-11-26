@@ -8,7 +8,7 @@ class GameController;
 class CoopFeeSquare: public UnownableProperty{
   int coopFee;
   public:
-    CoopFeeSquare(const std::string& name, int index, int coopFee);
+    CoopFeeSquare(const std::string& name, int index, int coopFee = 150);
 
     void landOn(Player& p, GameController& game) override;
 };
