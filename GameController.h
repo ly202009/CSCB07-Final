@@ -44,6 +44,8 @@ class GameController {
     int amountOwed;
 
     //Private helper methods
+    void resolveDebt(Player& debtor);
+    bool attemptDebtTrade(Player& debtor);
     bool checkWinCondition();
 
     bool validateTradeTerms(

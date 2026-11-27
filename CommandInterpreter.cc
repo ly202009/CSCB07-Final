@@ -133,13 +133,13 @@ bool CommandInterpreter::processCommand(const string& line) {
             string give = args[2];
             string receive = args[3];
 
-            // Reject money-for-money trades
+            //reject money-for-money trades
             if (isMoneyAmount(give) && isMoneyAmount(receive)) {
                 cout << "Invalid trade: you cannot trade money for money.\n";
                 return true;
             }
 
-            // Check whether the target player exists
+            //Check if the target player exists
             if (!game.hasPlayer(targetName)) {
                 cout << "Player not found: " << targetName << "\n";
                 return true;
@@ -153,23 +153,14 @@ bool CommandInterpreter::processCommand(const string& line) {
                 return true;
             }
 
-            // Ask the other player whether they accept the offer
-            cout << currentPlayer.getName() << " offers "
-                 << give << " to " << targetPlayer.getName()
+            //Ask other player if they accept the offer
+            cout << currentPlayer.getName() << " offers " << give << " to " << targetPlayer.getName()
                  << " in exchange for " << receive << ".\n";
 
-            string response = promptChoice(
-                targetPlayer.getName() + ", do you accept this trade?",
-                {"accept", "reject"}
-            );
+            string response = promptChoice(targetPlayer.getName() + ", do you accept this trade?", {"accept", "reject"});
 
             if (response == "accept") {
-                if (game.tryTrade(
-                    currentPlayer,
-                    targetPlayer,
-                    give,
-                    receive
-                )) {
+                if (game.tryTrade(currentPlayer, targetPlayer, give, receive)) {
                     cout << "Trade completed successfully.\n";
                 } else {
                     cout << "Trade could not be completed.\n";
