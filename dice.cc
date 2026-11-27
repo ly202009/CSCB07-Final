@@ -1,0 +1,58 @@
+#include "Dice.h"
+#include <random>
+#include <stdexcept>
+
+// Generate a random number between 1 and 6
+int Dice::roll() {
+    static std::random_device rd;
+    static std::mt19937 generator(rd());
+    static std::uniform_int_distribution<int> distribution(1, 6);
+
+    die1 = distribution(generator);
+    die2 = distribution(generator);
+
+    if (isDoubles()) {
+        doublesStreak++;
+    } else {
+        doublesStreak = 0;
+    }
+
+    return die1 + die2;
+}
+
+int Dice::rollTesting(int d1, int d2) {
+    if (d1 < 1 || d1 > 6 || d2 < 1 || d2 > 6) {
+        throw std::invalid_argument("Dice values must be between 1 and 6.");
+    }
+
+    die1 = d1;
+    die2 = d2;
+
+    if (isDoubles()) {
+        doublesStreak++;
+    } else {
+        doublesStreak = 0;
+    }
+
+    return die1 + die2;
+}
+
+bool Dice::isDoubles() {
+    return die1 == die2;
+}
+
+int Dice::getDoublesStreak() {
+    return doublesStreak;
+}
+
+void Dice::resetStreak() {
+    doublesStreak = 0;
+}
+
+int Dice::getDie1() {
+    return die1;
+}
+
+int Dice::getDie2() {
+    return die2;
+}
