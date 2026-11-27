@@ -24,7 +24,7 @@ void Board::addSquare(unique_ptr<Square> sq){
 };
 
 // Helper for academic buildings (adds squares, monopolyLookup, and propertyByName)
-void Board::addBuilding(const string& name, MonopolyBlock block, int cost, int impCost, vector<int> tuitions){
+void Board::addBuilding(const string& name, MonopolyBlock block, int cost, int impCost, const vector<int> &tuitions){
   int idx = static_cast<int>(squares.size());
   auto prop = make_unique<CampusBuilding>(name, idx, block, cost, impCost, tuitions);
   OwnableProperty* raw = prop.get();
@@ -137,7 +137,7 @@ void Board::sendPlayerTo(Player& p, int targetIndex, bool collectOSAP){
     targetIndex += targetIndex> 39 ? -40 : 40;
   }
   if(collectOSAP && targetIndex < p.getPosition()){
-    int osapPay = squares[0]->getPayout();
+    int osapPay = dynamic_cast<CollectOSAP&>(*(squares[0])).getPayout();
     p.receive(osapPay);
   }
   p.setPosition(targetIndex);
