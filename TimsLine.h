@@ -5,6 +5,7 @@
 
 class Player;
 class GameController;
+class Dice;
 
 class TimsLine : public UnownableProperty{
   int exitFee;

@@ -1,6 +1,7 @@
 #include "TimsLine.h"
 #include "UnownableProperty.h"
 #include "Player.h"
+#include "Dice.h"
 #include "GameController.h"
 #include <vector>
 

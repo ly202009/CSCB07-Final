@@ -120,7 +120,7 @@ void Board::movePlayer(Player& p, int steps){
   int newPos = p.getPosition() + steps;
   while(newPos > 39){
     newPos -= 40;
-    int osapPay = squares[0]->getPayout();
+    int osapPay = dynamic_cast<CollectOSAP&>(*(squares[0])).getPayout();
     p.receive(osapPay);
   }
   while(newPos < 0){
