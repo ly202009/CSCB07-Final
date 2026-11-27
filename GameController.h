@@ -16,6 +16,7 @@ class Player;
 class CommandInterpreter;
 
 class GameController {
+    friend class GameSerializer;
     //game components
     std::unique_ptr<Board> board;
     std::unique_ptr<TextDisplay> display;
@@ -77,12 +78,6 @@ public:
     bool mortgageProperty(const std::string& propertyName, bool isMortgage);
 
     //Trading
-    bool validateTradeTerms(
-    Player& from,
-    Player& to,
-    const string& giveStr,
-    const string& receiveStr
-    )
     bool tryTrade(
         Player& from,
         Player& to,

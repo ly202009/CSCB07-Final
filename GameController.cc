@@ -14,7 +14,6 @@
 #include "OwnableProperty.h"
 #include "CommandInterpreter.h"
 #include "CampusBuilding.h"
-#include "CommandInterpreter.h"
 
 using namespace std;
 
@@ -39,7 +38,7 @@ void GameController::initNewGame() {
     commandInterpreter = make_unique<CommandInterpreter>(*this);
     rimCupManager = make_unique<RimCupManager>();
 
-    board = make_unique<Board>();
+    board = make_unique<Board>(*rimCupManager);
 
     dice = make_unique<Dice>();
 
@@ -51,7 +50,8 @@ void GameController::initNewGame() {
     board->attach(*display);
 
     //AuctionManager
-    //GameSerializer
+    serializer = make_unique<GameSerializer>();
+
     currentPlayerIndex = 0;
     hasRolledThisTurn = false;
     testingMode = false;
@@ -613,11 +613,32 @@ bool GameController::checkWinCondition() {
 
 //--SAVING AND LOADING--
 void GameController::saveState(const string& filename) {
-    //TODO: Call GameSerializer to save the game.
+    if (!serializer) {
+        throw runtime_error("GameSerializer has not been initialized.");
+    }
+
+    if (!serializer->save(*this, filename)) {
+        cout << "Failed to save game.\n";
+        return;
+    }
+
+    cout << "Game saved successfully.\n";
 }
 
 void GameController::loadState(const string& filename) {
-    //TODO: Call GameSerializer to load the game.
+    if (!serializer) {
+        throw runtime_error("GameSerializer has not been initialized.");
+    }
+
+    if (!board || !rimCupManager) {
+        throw runtime_error("Game has not been initialized.");
+    }
+
+    if (serializer->load(*this, filename)) {
+        cout << "Game loaded successfully.\n";
+    } else {
+        cout << "Failed to load game.\n";
+    }
 }
 
 
