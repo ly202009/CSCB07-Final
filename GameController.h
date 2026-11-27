@@ -77,6 +77,12 @@ public:
     bool mortgageProperty(const std::string& propertyName, bool isMortgage);
 
     //Trading
+    bool validateTradeTerms(
+    Player& from,
+    Player& to,
+    const string& giveStr,
+    const string& receiveStr
+    )
     bool tryTrade(
         Player& from,
         Player& to,

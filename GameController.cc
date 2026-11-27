@@ -1,5 +1,8 @@
 #include <iostream>
 #include <stdexcept>
+#include <string>
+#include <limits>
+
 #include "GameController.h"
 #include "Player.h"
 #include "Board.h"
@@ -59,6 +62,23 @@ void GameController::initNewGame() {
     amountOwed = 0;
 }
 
+//helper for checkign if string is +integer
+bool parseMoneyAmount(const string& text, int& amount) {
+    try {
+        size_t pos;
+        amount = stoi(text, &pos);
+
+        // Make sure the entire string was converted.
+        if (pos != text.length() || amount <= 0) {
+            return false;
+        }
+
+        return true;
+    }
+    catch (...) {
+        return false;
+    }
+}
 
 //--TURN MANAGEMENT--
 void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
@@ -257,11 +277,79 @@ bool GameController::tryTrade(
     const string& giveStr,
     const string& receiveStr
 ) {
-    //TODO:
-    // 1. Validate the trade terms.
-    // 2. Check ownership and available funds.
-    // 3. Transfer money, properties, or other assets.
-    return false;
+    //Validate the trade
+    if (!validateTradeTerms(from, to, giveStr, receiveStr)) {
+        cout << "Trade rejected: invalid trade terms.\n";
+        return false;
+    }
+
+    int giveAmount = 0;
+    int receiveAmount = 0;
+
+    bool giveIsMoney = parseMoneyAmount(giveStr, giveAmount);
+    bool receiveIsMoney = parseMoneyAmount(receiveStr, receiveAmount);
+
+    //identify properties being exchanged
+    OwnableProperty* propertyFrom = nullptr;
+    OwnableProperty* propertyTo = nullptr;
+
+    if (!giveIsMoney) {
+        propertyFrom = &board->getProperty(giveStr);
+    }
+
+    if (!receiveIsMoney) {
+        propertyTo = &board->getProperty(receiveStr);
+    }
+
+    //Transfer money
+    if (giveIsMoney) {
+        from.pay(giveAmount, to);
+    }
+
+    if (receiveIsMoney) {
+        to.pay(receiveAmount, from);
+    }
+
+    //Transfer properties
+    int feeOwedByFrom = 0;
+    int feeOwedByTo = 0;
+
+    if (propertyFrom != nullptr) {
+        from.removeProperty(*propertyFrom);
+        propertyFrom->setOwner(to);
+        to.addProperty(*propertyFrom);
+
+        // 'to' receives this property, so 'to' pays the fee.
+        if (propertyFrom->isMortgaged()) {
+            feeOwedByTo += propertyFrom->getPurchaseCost() / 10;
+        }
+    }
+
+    if (propertyTo != nullptr) {
+        to.removeProperty(*propertyTo);
+        propertyTo->setOwner(from);
+        from.addProperty(*propertyTo);
+
+        //'from' pays the property fee
+        if (propertyTo->isMortgaged()) {
+            feeOwedByFrom += propertyTo->getPurchaseCost() / 10;
+        }
+    }
+
+    //Charge mortgage transfer fees.
+    if (feeOwedByFrom > 0 && !from.payBank(feeOwedByFrom)) {
+        enterBankDebtLoop(from, feeOwedByFrom);
+    }
+
+    if (feeOwedByTo > 0 && !to.payBank(feeOwedByTo)) {
+        enterBankDebtLoop(to, feeOwedByTo);
+    }
+
+    cout << "Trade completed between "
+         << from.getName() << " and "
+         << to.getName() << ".\n";
+
+    return true;
 }
 
 bool GameController::validateTradeTerms(
@@ -270,8 +358,73 @@ bool GameController::validateTradeTerms(
     const string& giveStr,
     const string& receiveStr
 ) {
-    //TODO: Check whether both sides of the trade are valid.
-    return false;
+
+    if (!board) {
+        return false;
+    }
+
+    //players cannot trade with themselves or bankrupt players
+    if (&from == &to || from.isBankrupt() || to.isBankrupt()) {
+        return false;
+    }
+
+    int giveAmount = 0;
+    int receiveAmount = 0;
+
+    //checkif each side represents +money
+    bool giveIsMoney = parseMoneyAmount(giveStr, giveAmount);
+    bool receiveIsMoney = parseMoneyAmount(receiveStr, receiveAmount);
+
+    //Both sides must be valid money amounts/existing properties
+    if (!giveIsMoney && !board->hasProperty(giveStr)) {
+        return false;
+    }
+
+    if (!receiveIsMoney && !board->hasProperty(receiveStr)) {
+        return false;
+    }
+
+    //can't trade straight cash
+    if (giveIsMoney && receiveIsMoney) {
+        return false;
+    }
+
+    //Check that the receiving player can afford the money being offered.
+    if (receiveIsMoney && !to.canAfford(receiveAmount)) {
+        return false;
+    }
+
+    //Validate the property being offered by player "from"
+    if (!giveIsMoney) {
+        OwnableProperty& property = board->getProperty(giveStr);
+
+        //offering player must own the property.
+        if (property.getOwner() != &from) {
+            return false;
+        }
+
+        //property in its monopoly can have improvements.
+        if (board->hasMonopolyImprovements(property.getBlock())) {
+            return false;
+        }
+    }
+
+    //Validate the property being offered by player "to"
+    if (!receiveIsMoney) {
+        OwnableProperty& property = board->getProperty(receiveStr);
+
+        //The receiving player must own the property being offered.
+        if (property.getOwner() != &to) {
+            return false;
+        }
+
+        //No property in its monopoly can have improvements.
+        if (board->hasMonopolyImprovements(property.getBlock())) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 
