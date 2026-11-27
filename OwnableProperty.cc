@@ -17,11 +17,6 @@ void OwnableProperty::landOn(Player &p, GameController &game) {
         std::vector<std::string> choices{"yes", "no"};
         std::string answer = game.promptChoice("Would you like to buy " + name + "? (yes/no)", choices);
 
-        // Keep asking until we get a valid answer
-        while (answer != "yes" && answer != "no") {
-            answer = game.promptChoice("Invalid answer. Please type yes or no.", choices);
-        }
-
         if (answer == "yes" && p.payBank(purchaseCost)) {
             owner = &p;
             p.addProperty(*this);
