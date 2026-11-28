@@ -13,7 +13,8 @@ class AthleticFacility : public OwnableProperty {
     int twoOwnedMultiplier;
 
 public:
-    AthleticFacility(const std::string &name, int index);
+    // ctor
+    AthleticFacility(const std::string &name, int index, MonopolyBlock block, int purchaseCost);
 
     int calculateTuition(int diceRoll, const Board &board) const override;
 };

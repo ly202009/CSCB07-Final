@@ -377,8 +377,8 @@ void GameController::nextTurn() {
     do {
         //0 = p1, 1 = p2, 2 = p3, 3 = p4
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        ++checked;
     }
-    checked++;
     //skipping bankrupt players
     while (players[currentPlayerIndex]->isBankrupt() && checked < static_cast<int>(players.size()));
     //Reset turn for next player
@@ -737,6 +737,10 @@ void GameController::printAssets(bool allPlayers) {
     }
 }
 
+void GameController::printMessage(const string& msg){
+    display->printMessage(cout, msg);
+}
+
 bool GameController::checkWinCondition() {
     vector<Player*> activePlayers = getActivePlayersList();
 
@@ -777,13 +781,11 @@ void GameController::loadState(const string& filename) {
         throw runtime_error("Game has not been initialized.");
     }
 
-    if (!serializer->load(*this, filename)) {
+    if (serializer->load(*this, filename)) {
+        cout << "Game loaded successfully.\n";
+    } else {
         cout << "Failed to load game.\n";
-        return false;
     }
-
-    cout << "Game loaded successfully.\n";
-    return true;
 }
 
 
@@ -851,6 +853,14 @@ AuctionManager& GameController::getAuctionManager() {
     }
 
     return *auctionManager;
+}
+
+const Dice& GameController::getDice() const{
+    if(!dice){
+        throw runtime_error("Dice has not been intialized.");
+    }
+
+    return *dice;
 }
 
 //starting commandInterpreter's command loop

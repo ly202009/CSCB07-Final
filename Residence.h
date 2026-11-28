@@ -12,7 +12,8 @@ class Residence : public OwnableProperty {
     int baseRent;   // rent when the owner has 1 residence
 
 public:
-    Residence(const std::string &name, int index);
+    //ctor
+    Residence(const std::string &name, int index, MonopolyBlock block, int purchaseCost);
 
     int calculateTuition(int diceRoll, const Board &board) const override;
 };

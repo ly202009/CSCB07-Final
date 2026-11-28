@@ -28,9 +28,9 @@ class TextDisplay : public Observer{
     // Update display when called by Subject
     void notify(const Subject& whoNotified) override;
     // Output current board
-    void printBoard() const;
+    void printBoard(std::ostream& out) const;
     // Print status or game message to cout
-    void printMessage(const std::string& msg) const;
+    void printMessage(std::ostream& out, const std::string& msg) const;
 };
 
 #endif

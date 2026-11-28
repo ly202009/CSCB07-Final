@@ -46,11 +46,11 @@ ________________________________________________________________________________
 |        |                                                                                |        |
 |        |              ___________________________________________________               |        |
 |________|             |                                                   |              |________|
-|        |             |  ███  ███  ██  ███  ███   ██  ███   ██  █    █  █ |              |        |
-|--------|             | █    █    █  █ █  █ █  █ █  █ █  █ █  █ █    █  █ |              |--------|
-|HW      |             |  ██  █    ████ ███  ███  █  █ ███  █  █ █     ██  |              |AM      |
-|        |             |    █ █    █  █ █ █  █  █ █  █ █    █  █ █     ██  |              |        |
-|________|             | ███   ███ █  █ █  █ ███   ██  █     ██  ████  ██  |              |________|
+|        |             |  ###  ###  ##  ###  ###   ##  ###   ##  #    #  # |              |        |
+|--------|             | #    #    #  # #  # #  # #  # #  # #  # #    #  # |              |--------|
+|HW      |             |  ##  #    #### ###  ###  #  # ###  #  # #     ##  |              |AM      |
+|        |             |    # #    #  # # #  #  # #  # #    #  # #     ##  |              |        |
+|________|             | ###   ### #  # #  # ###   ##  #     ##  ####  ##  |              |________|
 |HC      |             |___________________________________________________|              |KOA     |
 |        |                                                                                |        |
 |        |                                                                                |        |
@@ -179,13 +179,13 @@ void TextDisplay::notify(const Subject& whoNotified){
 }
 
 // Output current board
-void TextDisplay::printBoard() const{
+void TextDisplay::printBoard(ostream& out) const{
   for(auto i : grid){
-    cout << i << '\n';
+    out << i << '\n';
   }
-  cout.flush();
+  out.flush();
 }
-// Print status or game message to cout
-void TextDisplay::printMessage(const string& msg) const{
-  cout << msg << endl;
+// Print status or game message to out
+void TextDisplay::printMessage(ostream& out, const string& msg) const{
+  out << msg << endl;
 }

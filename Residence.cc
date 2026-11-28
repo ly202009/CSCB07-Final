@@ -2,8 +2,9 @@
 #include "Board.h"
 #include "Player.h"
 
-Residence::Residence(const std::string &name, int index)
-    : OwnableProperty{name, index, 200, MonopolyBlock::ResidenceBlock}, baseRent{25} {}
+//ctor
+Residence::Residence(const std::string &name, int index, MonopolyBlock block, int purchaseCost)
+    : OwnableProperty{name, index, purchaseCost, block}, baseRent{25} {}
 
 
 int Residence::calculateTuition(int diceRoll, const Board &board) const {
