@@ -772,7 +772,7 @@ void GameController::saveState(const string& filename) {
     cout << "Game saved successfully.\n";
 }
 
-void GameController::loadState(const string& filename) {
+bool GameController::loadState(const string& filename) {
     if (!serializer) {
         throw runtime_error("GameSerializer has not been initialized.");
     }
@@ -785,7 +785,9 @@ void GameController::loadState(const string& filename) {
         cout << "Game loaded successfully.\n";
     } else {
         cout << "Failed to load game.\n";
+        return false;
     }
+    return true;
 }
 
 
