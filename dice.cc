@@ -20,6 +20,12 @@ int Dice::roll() {
     return die1 + die2;
 }
 
+void Dice::setState(int die1, int die2, int doublesStreak){
+    this->die1 = die1;
+    this->die2 = die2;
+    this->doublesStreak = doublesStreak;
+}
+
 int Dice::rollTesting(int d1, int d2) {
     if (d1 < 1 || d1 > 6 || d2 < 1 || d2 > 6) {
         throw std::invalid_argument("Dice values must be between 1 and 6.");
