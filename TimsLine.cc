@@ -3,19 +3,24 @@
 #include "Player.h"
 #include "Dice.h"
 #include "GameController.h"
+#include "RimCupManager.h"
+#include "Board.h"
 #include <vector>
+#include <string>
 
-TimsLine(const std::string& name, int index, int exitFee, int maxTurnsInLine): 
+using namespace std;
+
+TimsLine::TimsLine(const string& name, int index, int exitFee, int maxTurnsInLine): 
 UnownableProperty{name, index}, exitFee{exitFee}, maxTurnsInLine{maxTurnsInLine}{}
 // Upon landing on this square, nothing should happen.
-void landOn(Player& p, GameController& game){
+void TimsLine::landOn(Player& p, GameController& game){
   return;
 }
 
 // Return true if p is allowed a roll after this turn, false o/w
 // Also progresses tims escape loop (pay 50, roll doubles, or use roll up the rim)
 // This function is called by GameController, and it is how we run through a turn in the line.
-bool turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameController& game){
+bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameController& game){
   // Go through the full turn in line
   // 1. Ask player if they want to use 50$ or a cup to leave or to just roll
   // 2. Roll for doubles, if success, then move forward by total of that roll

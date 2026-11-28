@@ -55,10 +55,10 @@ void Dice::resetStreak() {
     doublesStreak = 0;
 }
 
-int Dice::getDie1() {
+int Dice::getDie1() const {
     return die1;
 }
 
-int Dice::getDie2() {
+int Dice::getDie2() const {
     return die2;
 }

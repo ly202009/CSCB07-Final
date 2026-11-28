@@ -737,6 +737,10 @@ void GameController::printAssets(bool allPlayers) {
     }
 }
 
+void GameController::printMessage(const string& msg){
+    display->printMessage(cout, msg);
+}
+
 bool GameController::checkWinCondition() {
     vector<Player*> activePlayers = getActivePlayersList();
 
@@ -849,6 +853,14 @@ AuctionManager& GameController::getAuctionManager() {
     }
 
     return *auctionManager;
+}
+
+const Dice& GameController::getDice() const{
+    if(!dice){
+        throw runtime_error("Dice has not been intialized.");
+    }
+
+    return *dice;
 }
 
 //starting commandInterpreter's command loop

@@ -15,8 +15,8 @@ public:
     bool isDoubles();
     int getDoublesStreak();
     void resetStreak();
-    int getDie1();
-    int getDie2();
+    int getDie1() const;
+    int getDie2() const;
 };
 
 #endif

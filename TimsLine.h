@@ -4,6 +4,7 @@
 #include <string>
 
 class Player;
+class RimCupManager;
 class GameController;
 class Dice;
 
