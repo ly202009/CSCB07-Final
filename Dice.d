@@ -1,1 +1,1 @@
-Dice.o: Dice.cc Dice.h GameSerializer.h
+dice.o: dice.cc Dice.h GameSerializer.h
