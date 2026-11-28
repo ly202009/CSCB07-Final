@@ -45,13 +45,15 @@ void GameController::initNewGame() {
     dice = make_unique<Dice>();
 
     //dummies
-    players.push_back(make_unique<Player>("Alice", 'G'));
+    players.push_back(make_unique<Player>("Alice", 'R'));
     players.push_back(make_unique<Player>("Bob", 'B'));
 
     display = make_unique<TextDisplay>(*board, players);
     board->attach(*display);
 
     //AuctionManager
+    auctionManager = make_unique<AuctionManager>();
+
     serializer = make_unique<GameSerializer>();
 
     currentPlayerIndex = 0;
@@ -348,7 +350,9 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
     //--NORMAL MOVEMENT--
     board->movePlayer(player, total);
 
-    cout << player.getName() << " moved to position " << player.getPosition() << ".\n";
+    printMessage(player.getName() + " moved to position " + to_string(player.getPosition()) + ".\n");
+    
+    display->printBoard(cout);
 
     board->getSquare(player.getPosition()).landOn(player, *this);
 
@@ -383,6 +387,7 @@ void GameController::nextTurn() {
     while (players[currentPlayerIndex]->isBankrupt() && checked < static_cast<int>(players.size()));
     //Reset turn for next player
     hasRolledThisTurn = false;
+    printMessage("It is now " + players[currentPlayerIndex]->getName() + "'s turn.");
 
     //checking if we've checked all players without finding active one
     if (checked == static_cast<int>(players.size()) && players[currentPlayerIndex]->isBankrupt()) {

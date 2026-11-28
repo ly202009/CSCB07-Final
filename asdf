@@ -1,0 +1,42 @@
+SCARBOPOLY_SAVE 1
+GAME
+0 0 0 0 0 0
+""
+""
+DICE
+0 0 0
+PLAYERS
+2
+"Alice" R 1500 0 0 0 0 0
+"Bob" B 1500 0 0 0 0 0
+PROPERTIES
+28
+"CH" "" 0 0
+"HH" "" 0 0
+"JF" "" 0 0
+"LLB" "" 0 0
+"DMG" "" 0 0
+"ML" "" 0 0
+"CF" "" 0 0
+"AQ" "" 0 0
+"UMG" "" 0 0
+"BD" "" 0 0
+"HC" "" 0 0
+"HW" "" 0 0
+"BV" "" 0 0
+"AC" "" 0 0
+"IC" "" 0 0
+"HL" "" 0 0
+"IA" "" 0 0
+"ASP" "" 0 0
+"EV" "" 0 0
+"SY" "" 0 0
+"TC" "" 0 0
+"ETP" "" 0 0
+"IH" "" 0 0
+"KW" "" 0 0
+"AM" "" 0 0
+"KOA" "" 0 0
+"SW" "" 0 0
+"MP" "" 0 0
+END

@@ -23,7 +23,7 @@ void CommandInterpreter::runCommandLoop() {
     cout << "Enter a command to begin playing.\n";
 
     while (true) {
-        cout << "> ";
+        cout << "(h for help) > ";
 
         if (!getline(cin, line)) {
             break;
@@ -101,8 +101,24 @@ bool CommandInterpreter::processCommand(const string& line) {
     string command = args[0];
 
     try {
+        // HELP
+        if(command == "h" || command == "help"){
+            cout << R"(command <argument> option1/option2 - "Command description."
+                   roll - "Roll the dice for your turn."
+                   next - "Pass to the next player's turn."
+                   trade <name> <give> <receive> - "Offer the next player a trade."
+                   improve <property> buy/sell - "Buy or sell an improvement to a property."
+                   mortgage <property> - "Mortgage a property. You can only mortgage properties with no improvements."
+                   unmortgage <property> - "Unmortgage a property. This costs 60% of the original property price."
+                   bankrupt - "Declare bankruptcy. Only available if the player is in debt."
+                   assets - "Print the current player's assets."
+                   all - "Display assets of every player."
+                   save <filename> - "Save the current game state to a file."
+                   quit - "Quits game WITHOUT saving."
+)";
+        }
         //ROLL
-        if (command == "roll") {
+        else if (command == "roll") {
             if (args.size() != 1) {
                 cout << "Usage: roll\n";
                 return true;
