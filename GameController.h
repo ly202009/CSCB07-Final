@@ -106,7 +106,7 @@ public:
 
     //Saving and loading
     void saveState(const std::string& filename);
-    void loadState(const std::string& filename);
+    bool loadState(const std::string& filename);
 
     //Player access
     Player& getActivePlayer();

@@ -777,11 +777,13 @@ void GameController::loadState(const string& filename) {
         throw runtime_error("Game has not been initialized.");
     }
 
-    if (serializer->load(*this, filename)) {
-        cout << "Game loaded successfully.\n";
-    } else {
+    if (!serializer->load(*this, filename)) {
         cout << "Failed to load game.\n";
+        return false;
     }
+
+    cout << "Game loaded successfully.\n";
+    return true;
 }
 
 
