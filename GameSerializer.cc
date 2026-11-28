@@ -397,12 +397,14 @@ bool GameSerializer::load(
             saved.name,
             saved.token,
             saved.money,
-            saved.position
+            saved.position,
+            saved.bankrupt
         );
 
         player->setInTimsLine(saved.inTimsLine);
         player->setTurnsInTimsLine(saved.turnsInTimsLine);
-        player->setBankrupt(saved.bankrupt);
+        // player->setBankrupt(saved.bankrupt); // Removed since player has no bankrupt setter
+        // We also do not want a bankrupt setter since that would break down encapsulation
 
         //restore the players cups through the cup manager
         game.rimCupManager->setPlayerCups(*player,saved.rimCups);
