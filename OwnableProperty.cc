@@ -29,7 +29,7 @@ void OwnableProperty::landOn(Player &p, GameController &game) {
     // Own property, or mortgaged: then no tuition.
     if (owner == &p || mortgaged) return;
 
-    Dice &dice = game.getDice();
+    const Dice &dice = game.getDice();
     int tuition = calculateTuition(dice.getDie1() + dice.getDie2(), game.getBoard());
     if (!p.pay(tuition, *owner)) {
         game.enterDebtLoop(p, *owner, tuition);
