@@ -33,6 +33,8 @@ class CampusBuilding : public OwnableProperty{
 
         // Going back to the bank also removes all improvements.
         void resetOwner() override;
+
+        int calculateTuition(int diceRoll, const Board &board) const override;
 };
 
 #endif

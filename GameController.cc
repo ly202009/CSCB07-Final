@@ -377,8 +377,8 @@ void GameController::nextTurn() {
     do {
         //0 = p1, 1 = p2, 2 = p3, 3 = p4
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        ++checked;
     }
-    checked++;
     //skipping bankrupt players
     while (players[currentPlayerIndex]->isBankrupt() && checked < static_cast<int>(players.size()));
     //Reset turn for next player
