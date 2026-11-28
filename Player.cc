@@ -4,8 +4,8 @@
 
 
 //ctor
-Player::Player(const std::string &name, char token, int money, int position)
-    : name{name}, token{token}, money{money}, position{position} {}
+Player::Player(const std::string &name, char token, int money, int position, bool bankrupt)
+    : name{name}, token{token}, money{money}, position{position}, bankrupt{bankrupt} {}
 
 // -- MONEY -- 
 bool Player::canAfford(int amount) const {

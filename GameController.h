@@ -103,6 +103,7 @@ public:
 
     //Display and game state
     void printAssets(bool allPlayers);
+    void printMessage(const std::string& msg);
 
     //Saving and loading
     void saveState(const std::string& filename);
@@ -118,6 +119,7 @@ public:
     Board& getBoard();
     RimCupManager& getRimCupManager();
     AuctionManager& getAuctionManager();
+    const Dice& getDice() const;
 
     //Testing mode
     void setTestingMode(bool enabled);

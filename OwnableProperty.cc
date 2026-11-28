@@ -15,7 +15,8 @@ void OwnableProperty::landOn(Player &p, GameController &game) {
     // if nobody owns it, ask the player to buy it. If they say no (or can't pay), auction it
     if (owner == nullptr) {
         std::vector<std::string> choices{"yes", "no"};
-        std::string answer = game.promptChoice("Would you like to buy " + name + "? (yes/no)", choices);
+
+        std::string answer = game.promptChoice("Would you like to buy " + name + "? (Cost: $" + std::to_string(purchaseCost) + ")\nCurrent Balance: $" + std::to_string(p.getMoney()) + " (yes/no)", choices);
 
         if (answer == "yes" && p.payBank(purchaseCost)) {
             owner = &p;
@@ -29,7 +30,7 @@ void OwnableProperty::landOn(Player &p, GameController &game) {
     // Own property, or mortgaged: then no tuition.
     if (owner == &p || mortgaged) return;
 
-    Dice &dice = game.getDice();
+    const Dice &dice = game.getDice();
     int tuition = calculateTuition(dice.getDie1() + dice.getDie2(), game.getBoard());
     if (!p.pay(tuition, *owner)) {
         game.enterDebtLoop(p, *owner, tuition);

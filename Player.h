@@ -21,7 +21,7 @@ class Player{
         std::vector<OwnableProperty*> ownedProperties;
     public: 
         //ctor
-        Player(const std::string &name, char token, int money = 1500, int position = 0);
+        Player(const std::string &name, char token, int money = 1500, int position = 0, bool bankrupt = false);
 
         // ----- MONEY SECTION -----
         bool canAfford(int amount) const ;

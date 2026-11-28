@@ -23,7 +23,7 @@ class Board : public Subject{
 
   // Private helpers for initSquares
   void addSquare(std::unique_ptr<Square> sq);
-  void addBuilding(const std::string& name, MonopolyBlock block, int cost, int impCost, std::vector<int> tuitions);
+  void addBuilding(const std::string& name, MonopolyBlock block, int cost, int impCost, const std::vector<int>& tuitions);
   void addResidence(const std::string& name, int cost = 200);
   void addAthletic(const std::string& name, int cost = 150);
   

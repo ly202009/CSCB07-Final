@@ -6,13 +6,13 @@
 using namespace std;
 
 void Subject::attach(Observer& o){
-  auto it = find(observers.begin(), observers.end(), o);
+  auto it = find(observers.begin(), observers.end(), &o);
   if(it == observers.end()) // Only attach if o is not in observers already
     observers.push_back(&o);
 }
 
 void Subject::detach(Observer& o){
-  observers.erase(remove(observers.begin(), observers.end(), o), observers.end());
+  observers.erase(remove(observers.begin(), observers.end(), &o), observers.end());
 }
 
 void Subject::notifyObservers(){

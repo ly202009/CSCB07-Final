@@ -3,6 +3,7 @@
 #include "RimCupManager.h"
 #include "Player.h"
 #include "GameController.h"
+#include "Board.h"
 #include <string>
 #include <cstdlib>
 #include <vector>
@@ -69,6 +70,6 @@ void SLSquare::landOn(Player& p, GameController& game){
   int steps = rollMovementOffset();
   board.movePlayer(p, steps);
   // We also need to broadcast the message of how many steps the player moved and where they are:
-  game.printMessage("Moved " + to_string(steps) + " steps. " + p.getName() + " is now on " board.getSquare(p.getPosition()).getName() + ".");
+  game.printMessage("Moved " + to_string(steps) + " steps. " + p.getName() + " is now on " + board.getSquare(p.getPosition()).getName() + ".");
   board.getSquare(p.getPosition()).landOn(p, game);
 }

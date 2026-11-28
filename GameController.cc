@@ -45,13 +45,15 @@ void GameController::initNewGame() {
     dice = make_unique<Dice>();
 
     //dummies
-    players.push_back(make_unique<Player>("Alice", 'G'));
+    players.push_back(make_unique<Player>("Alice", 'R'));
     players.push_back(make_unique<Player>("Bob", 'B'));
 
     display = make_unique<TextDisplay>(*board, players);
     board->attach(*display);
 
     //AuctionManager
+    auctionManager = make_unique<AuctionManager>();
+
     serializer = make_unique<GameSerializer>();
 
     currentPlayerIndex = 0;
@@ -348,7 +350,9 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
     //--NORMAL MOVEMENT--
     board->movePlayer(player, total);
 
-    cout << player.getName() << " moved to position " << player.getPosition() << ".\n";
+    printMessage(player.getName() + " moved to position " + to_string(player.getPosition()) + ".\n");
+    
+    display->printBoard(cout);
 
     board->getSquare(player.getPosition()).landOn(player, *this);
 
@@ -377,12 +381,13 @@ void GameController::nextTurn() {
     do {
         //0 = p1, 1 = p2, 2 = p3, 3 = p4
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        ++checked;
     }
-    checked++;
     //skipping bankrupt players
     while (players[currentPlayerIndex]->isBankrupt() && checked < static_cast<int>(players.size()));
     //Reset turn for next player
     hasRolledThisTurn = false;
+    printMessage("It is now " + players[currentPlayerIndex]->getName() + "'s turn.");
 
     //checking if we've checked all players without finding active one
     if (checked == static_cast<int>(players.size()) && players[currentPlayerIndex]->isBankrupt()) {
@@ -737,6 +742,10 @@ void GameController::printAssets(bool allPlayers) {
     }
 }
 
+void GameController::printMessage(const string& msg){
+    display->printMessage(cout, msg);
+}
+
 bool GameController::checkWinCondition() {
     vector<Player*> activePlayers = getActivePlayersList();
 
@@ -768,7 +777,7 @@ void GameController::saveState(const string& filename) {
     cout << "Game saved successfully.\n";
 }
 
-void GameController::loadState(const string& filename) {
+bool GameController::loadState(const string& filename) {
     if (!serializer) {
         throw runtime_error("GameSerializer has not been initialized.");
     }
@@ -777,12 +786,12 @@ void GameController::loadState(const string& filename) {
         throw runtime_error("Game has not been initialized.");
     }
 
-    if (!serializer->load(*this, filename)) {
+    if (serializer->load(*this, filename)) {
+        cout << "Game loaded successfully.\n";
+    } else {
         cout << "Failed to load game.\n";
         return false;
     }
-
-    cout << "Game loaded successfully.\n";
     return true;
 }
 
@@ -851,6 +860,14 @@ AuctionManager& GameController::getAuctionManager() {
     }
 
     return *auctionManager;
+}
+
+const Dice& GameController::getDice() const{
+    if(!dice){
+        throw runtime_error("Dice has not been intialized.");
+    }
+
+    return *dice;
 }
 
 //starting commandInterpreter's command loop

@@ -39,6 +39,9 @@ void AASquare::landOn(Player& p, GameController& game){
     return; // Successfully got an award
   }
 
+  int given = rollFinancialEvent();
   // Failed to get an award, give or take p's money
-  p.receive(rollFinancialEvent());
+  p.receive(given);
+
+  game.printMessage(given < 0 ? p.getName() + " lost $" + to_string(given) + " to AA." : p.getName() + " was given $" + to_string(given) + " by AA.");
 }
