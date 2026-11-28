@@ -8,12 +8,13 @@
 using namespace std;
 
 int main(int argc, char* argv[]) {
-    // Accept either no arguments or: -load <filename>
+    //Accept
+    //either no arguments or: -load <filename>
     bool loadGame = false;
     string filename;
 
     if (argc == 1) {
-        // Start a new game.
+        //Start a new game.
     }
     else if (argc == 3 && string(argv[1]) == "-load") {
         loadGame = true;
