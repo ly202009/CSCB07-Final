@@ -57,8 +57,27 @@ bool GameSerializer::save(
     }
 
     // --- Write players info ---
+    file << game.players.size() << endl; // numPlayers
+    for(int i = 0; i < game.players.size(); i++){
+        // Get index of players by order of play from current player
+        int currentIndex = (game.currentPlayerIndex + i )% game.players.size();
+        // If the current player has already rolled, then add one to the index so we pass to the next player's turn in the saved file.
+        if(game.hasRolledThisTurn){
+            currentIndex += 1;
+        }
+        Player& p = *game.players[currentIndex];
+        file << p.getName() << " " // Name
+             << p.getToken() << " " // Token char
+             << p.getRimCups() << " " // TimsCups
+             << p.getMoney() << " " // Money
+             << p.getPosition() << endl; // Index position
+    }
+
+
 
     // --- Write property info ---
+    vector<OwnableProperty*> properties = game.getBoard().getAllOwnableProperties();
+    for(int i = 0; i < )
 
     return file.good();
 }

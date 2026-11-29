@@ -117,6 +117,7 @@ public:
 
     //Component access
     Board& getBoard();
+    Board& getBoard() const;
     RimCupManager& getRimCupManager();
     AuctionManager& getAuctionManager();
     const Dice& getDice() const;

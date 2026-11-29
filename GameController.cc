@@ -859,6 +859,14 @@ Board& GameController::getBoard() {
     return *board;
 }
 
+Board& GameController::getBoard() const { // Getter but constant
+    if (!board) {
+        throw runtime_error("Board has not been initialized.");
+    }
+
+    return *board;
+}
+
 RimCupManager& GameController::getRimCupManager() {
     if (!rimCupManager) {
         throw runtime_error("RimCupManager has not been initialized.");
