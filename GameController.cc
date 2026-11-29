@@ -264,6 +264,16 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
         throw runtime_error("Testing mode not enabled.");
     }
 
+    if(players[currentPlayerIndex]->isInTimsLine()){ // if current player in tims line, run TimsLine event
+        if(dynamic_cast<TimsLine&>(getBoard().getSquare(10)).turnInLine(*players[currentPlayerIndex], *dice, *rimCupManager, *this)){
+            hasRolledThisTurn = false;
+        }else{
+            // Player cannot roll again
+            hasRolledThisTurn = true;
+            return;
+        }
+    }
+
     //Roll the dice
     int total;
 
@@ -339,16 +349,7 @@ void GameController::nextTurn() {
 
     //checking if we've checked all players without finding active one
     if (checked == static_cast<int>(players.size()) && players[currentPlayerIndex]->isBankrupt()) {
-        return;
-    }
-
-    if(players[currentPlayerIndex]->isInTimsLine()){ // if next player in tims line, run TimsLine event
-        if(dynamic_cast<TimsLine&>(getBoard().getSquare(10)).turnInLine(*players[currentPlayerIndex], *dice, *rimCupManager, *this)){
-            hasRolledThisTurn = false;
-        }else{
-            // Player cannot roll again
-            hasRolledThisTurn = true;
-        }
+        return; // Something went wrong here.
     }
 }
 

@@ -1,6 +1,7 @@
 #include "CommandInterpreter.h"
 #include "GameController.h"
 #include "Player.h"
+#include "TimsLine.h"
 
 #include <iostream>
 #include <sstream>

@@ -40,14 +40,14 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
     p.payBank(exitFee);
     p.setInTimsLine(false);
     p.setTurnsInTimsLine(0);
-    return false; // Left before rolling -> Take normal roll
+    return true; // Left before rolling -> Take normal roll
   }
 
   if(choice == "cup"){
     cups.useCup(p);
     p.setInTimsLine(false);
     p.setTurnsInTimsLine(0);
-    return false;  // Left before rolling -> Take normal roll
+    return true;  // Left before rolling -> Take normal roll
   }
 
   // 2. Roll for doubles
@@ -62,7 +62,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
     Board& board = game.getBoard();
     board.movePlayer(p, total);
     board.getSquare(p.getPosition()).landOn(p, game);
-    return true;
+    return false;
   }
 
   // 3. Check if it's the 3rd turn
@@ -89,7 +89,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
     Board& board = game.getBoard();
     board.movePlayer(p, total);
     board.getSquare(p.getPosition()).landOn(p, game);
-    return true;
+    return false; // No roll if forced
   }
 
   // 4. Pay $50 or resolve debt
@@ -98,7 +98,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
   } else {
     game.enterBankDebtLoop(p, exitFee);
     if (p.isBankrupt()) {
-      return true;
+      return false; // No roll if forced
     }
   }
 
@@ -109,5 +109,5 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
   Board& board = game.getBoard();
   board.movePlayer(p, total);
   board.getSquare(p.getPosition()).landOn(p, game);
-  return true;
+  return false; // No roll if forced
 }
