@@ -2,6 +2,8 @@
 #include "GameController.h"
 #include "Player.h"
 #include "TimsLine.h"
+#include "OwnableProperty.h"
+#include "Board.h"
 
 #include <iostream>
 #include <sstream>
@@ -115,6 +117,8 @@ bool CommandInterpreter::processCommand(const string& line) {
                    bankrupt - "Declare bankruptcy. Only available if the player is in debt."
                    assets - "Print the current player's assets."
                    all - "Display assets of every player."
+                   board - "Prints out the entire board."
+                   info <property> - "Print the info associated with an ownable property."
                    save <filename> - "Save the current game state to a file."
                    quit - "Quits game WITHOUT saving."
                    roll <dice1> <dice2> - "Testing mode only command. Allows the player to predetermine dice rolls."
@@ -313,6 +317,35 @@ bool CommandInterpreter::processCommand(const string& line) {
             }
 
             game.printAssets(true);
+        }
+
+        // BOARD
+        else if (command == "board"){
+            if(args.size() != 1){
+                cout << "Usage: board\n";
+                return true;
+            }
+            game.printBoard();
+        }
+
+        // INFO
+        else if (command == "info"){
+            if(args.size() != 2){
+                cout << "Usage: info <property>\n";
+                return true;
+            }
+            if(game.getBoard().hasProperty(args[1])){
+                OwnableProperty& prop = game.getBoard().getProperty(args[1]);
+                cout << "Property: " << args[1] << '\n'
+                     << "Owned By: " << (prop.getOwner() ? prop.getOwner()->getName() : "No one") << '\n'
+                     << "Purchase Cost: $" << prop.getPurchaseCost() << '\n'
+                     << "Improvements: " << prop.getImprovementCount() << '\n'
+                     << "Minimum Tuition: $" << prop.calculateTuition(0, game.getBoard()) << '\n'
+                     << "This property is " << (prop.isMortgaged() ? "mortgaged." : "unmortgaged.") << endl;
+            }else{
+                cout << "Property " << args[1] << " cannot be found.\n";
+                return true;
+            }
         }
 
         //SAVE

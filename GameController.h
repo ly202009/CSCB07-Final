@@ -100,6 +100,7 @@ public:
     );
 
     void declareBankruptcy();
+    void printBoard();
 
     //Display and game state
     void printAssets(bool allPlayers);

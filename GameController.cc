@@ -687,6 +687,10 @@ void GameController::declareBankruptcy() {
     checkWinCondition();
 }
 
+void GameController::printBoard(){
+    display->printBoard(cout);
+}
+
 
 //--DISPLAY AND GAME STATE--
 void GameController::printAssets(bool allPlayers) {
