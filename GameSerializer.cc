@@ -45,86 +45,20 @@ bool GameSerializer::save(
 ) {
     //check if game has been initialized
     if (!game.board || !game.dice || !game.rimCupManager) {
+        cerr << "Game not initialized.\n";
         return false;
     }
 
     ofstream file{filename};
 
     if (!file.is_open()) {
+        cerr << "Failed to write to " << filename << ".\n";
         return false;
     }
 
-    //save format identifier and version
-    file << "SCARBOPOLY_SAVE 1\n";
+    // --- Write players info ---
 
-    //save general game state
-    file << "GAME\n";
-
-    file << game.currentPlayerIndex << " "
-         << game.hasRolledThisTurn << " "
-         << game.testingMode << " "
-         << game.inTuitionDecision << " "
-         << game.inDebtState << " "
-         << game.amountOwed << "\n";
-
-    //save debt participants
-    string debtorName = "";
-    string creditorName = "";
-
-    if (game.playerInDebt != nullptr) {
-        debtorName = game.playerInDebt->getName();
-    }
-
-    if (game.creditorPlayer != nullptr) {
-        creditorName = game.creditorPlayer->getName();
-    }
-
-    file << quoted(debtorName) << "\n";
-    file << quoted(creditorName) << "\n";
-
-    //save dice information
-    file << "DICE\n";
-
-    file << game.dice->getDie1() << " "
-         << game.dice->getDie2() << " "
-         << game.dice->getDoublesStreak() << "\n";
-
-    //save players
-    file << "PLAYERS\n";
-    file << game.players.size() << "\n";
-
-    for (const auto& player : game.players) {
-        file << quoted(player->getName()) << " "
-             << player->getToken() << " "
-             << player->getMoney() << " "
-             << player->getPosition() << " "
-             << player->isInTimsLine() << " "
-             << player->getTurnsInTimsLine() << " "
-             << player->getRimCups() << " "
-             << player->isBankrupt() << "\n";
-    }
-
-    //save properties
-    vector<OwnableProperty*> properties =
-        game.board->getAllOwnableProperties();
-
-    file << "PROPERTIES\n";
-    file << properties.size() << "\n";
-
-    for (OwnableProperty* property : properties) {
-        string ownerName = "";
-
-        if (property->getOwner() != nullptr) {
-            ownerName = property->getOwner()->getName();
-        }
-
-        file << quoted(property->getName()) << " "
-             << quoted(ownerName) << " "
-             << property->isMortgaged() << " "
-             << property->getImprovementCount() << "\n";
-    }
-
-    file << "END\n";
+    // --- Write property info ---
 
     return file.good();
 }
@@ -138,14 +72,14 @@ bool GameSerializer::load(
 ) {
     //check if game has been initialized.
     if (!game.board || !game.dice || !game.rimCupManager) {
-        cerr << "Game was not initialized.";
+        cerr << "Game was not initialized.\n";
         return false;
     }
 
     ifstream file{filename};
 
     if (!file.is_open()) {
-        cerr << "File " << filename << " was not found.";
+        cerr << "File " << filename << " was not found.\n";
         return false;
     }
 
