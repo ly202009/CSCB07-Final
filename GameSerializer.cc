@@ -138,12 +138,14 @@ bool GameSerializer::load(
 ) {
     //check if game has been initialized.
     if (!game.board || !game.dice || !game.rimCupManager) {
+        cerr << "Game was not initialized.";
         return false;
     }
 
     ifstream file{filename};
 
     if (!file.is_open()) {
+        cerr << "File " << filename << " was not found.";
         return false;
     }
 

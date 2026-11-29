@@ -44,10 +44,6 @@ void GameController::initNewGame() {
 
     dice = make_unique<Dice>();
 
-    //dummies
-    players.push_back(make_unique<Player>("Alice", 'R'));
-    players.push_back(make_unique<Player>("Bob", 'B'));
-
     display = make_unique<TextDisplay>(*board, players);
     board->attach(*display);
 
@@ -64,6 +60,11 @@ void GameController::initNewGame() {
     playerInDebt = nullptr;
     creditorPlayer = nullptr;
     amountOwed = 0;
+
+
+    // Prompt for new players
+    players.push_back(make_unique<Player>("Alice", 'R'));
+    players.push_back(make_unique<Player>("Bob", 'B'));
 }
 
 
@@ -778,13 +779,25 @@ void GameController::saveState(const string& filename) {
 }
 
 bool GameController::loadState(const string& filename) {
-    if (!serializer) {
-        throw runtime_error("GameSerializer has not been initialized.");
+    // Check to initialize defaults.
+    if(!commandInterpreter) commandInterpreter = make_unique<CommandInterpreter>(*this);
+    if(!serializer) serializer = make_unique<GameSerializer>();
+    if (!rimCupManager) rimCupManager = make_unique<RimCupManager>();
+    if(!board) board = make_unique<Board>(*rimCupManager);
+    if(!dice) dice = make_unique<Dice>();
+    if(!display){
+        display = make_unique<TextDisplay>(*board, players);
+        board->attach(*display);
     }
+    if(!auctionManager) auctionManager = make_unique<AuctionManager>();
 
-    if (!board || !rimCupManager) {
-        throw runtime_error("Game has not been initialized.");
-    }
+    currentPlayerIndex = 0;
+    hasRolledThisTurn = false;
+    inTuitionDecision = false;
+    inDebtState = false;
+    playerInDebt = nullptr;
+    creditorPlayer = nullptr;
+    amountOwed = 0;
 
     if (serializer->load(*this, filename)) {
         cout << "Game loaded successfully.\n";
