@@ -23,7 +23,7 @@ void CommandInterpreter::runCommandLoop() {
     cout << "\nWelcome to Scarbopoly! (Monopoly but in the hood)\n";
     cout << "Enter a command to begin playing.\n";
 
-    while (true) {
+    while (game.checkWinCondition()) {
         cout << "(h for help) > ";
 
         if (!getline(cin, line)) {

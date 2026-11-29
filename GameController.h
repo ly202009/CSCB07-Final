@@ -46,7 +46,6 @@ class GameController {
     //Private helper methods
     void resolveDebt(Player& debtor);
     bool attemptDebtTrade(Player& debtor);
-    bool checkWinCondition();
 
     bool validateTradeTerms(
         Player& from,
@@ -56,6 +55,7 @@ class GameController {
     );
 
 public:
+    bool checkWinCondition() const;
     //Constructor and destructor
     GameController(bool testingMode = false);
     ~GameController();
@@ -113,7 +113,7 @@ public:
     Player& getActivePlayer();
     bool hasPlayer(const std::string& name);
     Player& getPlayerByName(const std::string& name);
-    std::vector<Player*> getActivePlayersList();
+    std::vector<Player*> getActivePlayersList() const;
 
     //Component access
     Board& getBoard();

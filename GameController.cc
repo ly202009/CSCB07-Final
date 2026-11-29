@@ -13,6 +13,7 @@
 #include "GameSerializer.h"
 #include "OwnableProperty.h"
 #include "CommandInterpreter.h"
+#include "TimsLine.h"
 #include "CampusBuilding.h"
 
 using namespace std;
@@ -278,60 +279,6 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
 
     cout << "Total: " << total << "\n";
 
-    //--TIMS LINE BS--
-    if (player.isInTimsLine()) {
-
-        //player escapes by rolling doubles
-        if (doubles) {
-            cout << player.getName() << " rolled doubles and escaped Tims Line!\n";
-
-            player.setInTimsLine(false);
-            player.setTurnsInTimsLine(0);
-
-            dice->resetStreak();
-
-            board->movePlayer(player, total);
-            board->getSquare(player.getPosition()).landOn(player, *this);
-
-            //Rolling doubles to escape does not grant another roll
-            hasRolledThisTurn = true;
-            return;
-        }
-
-        //Player did not roll doubles
-        player.setTurnsInTimsLine(player.getTurnsInTimsLine() + 1);
-
-        cout << "You did not roll doubles. Tims Line turn " << player.getTurnsInTimsLine() << " of 3.\n";
-
-        dice->resetStreak();
-
-        //After three unsuccessful attempts, player must pay $50
-        if (player.getTurnsInTimsLine() >= 3) {
-
-            if (!player.payBank(50)) {
-                //player cannot afford the fee
-                enterBankDebtLoop(player, 50);
-            }
-
-            if (player.isBankrupt()) {
-                hasRolledThisTurn = true;
-                return;
-            }
-
-            cout << player.getName() << " paid $50 and escaped Tims Line.\n";
-
-            player.setInTimsLine(false);
-            player.setTurnsInTimsLine(0);
-
-            board->movePlayer(player, total);
-            board->getSquare(player.getPosition()).landOn(player, *this);
-        }
-
-        //A failed attempt ends the turn
-        hasRolledThisTurn = true;
-        return;
-    }
-
     //--THREE CONSECUTIVE DOUBLES--
     if (doubles && dice->getDoublesStreak() == 3) {
 
@@ -392,7 +339,16 @@ void GameController::nextTurn() {
 
     //checking if we've checked all players without finding active one
     if (checked == static_cast<int>(players.size()) && players[currentPlayerIndex]->isBankrupt()) {
-        checkWinCondition();
+        return;
+    }
+
+    if(players[currentPlayerIndex]->isInTimsLine()){ // if next player in tims line, run TimsLine event
+        if(dynamic_cast<TimsLine&>(getBoard().getSquare(10)).turnInLine(*players[currentPlayerIndex], *dice, *rimCupManager, *this)){
+            hasRolledThisTurn = false;
+        }else{
+            // Player cannot roll again
+            hasRolledThisTurn = true;
+        }
     }
 }
 
@@ -747,7 +703,7 @@ void GameController::printMessage(const string& msg){
     display->printMessage(cout, msg);
 }
 
-bool GameController::checkWinCondition() {
+bool GameController::checkWinCondition() const{
     vector<Player*> activePlayers = getActivePlayersList();
 
     //Game ends when one or fewer active players remain.
@@ -838,7 +794,7 @@ Player& GameController::getPlayerByName(const string& name) {
     throw runtime_error("Player not found: " + name);
 }
 
-vector<Player*> GameController::getActivePlayersList() {
+vector<Player*> GameController::getActivePlayersList() const {
     vector<Player*> activePlayers;
 
     for (const auto& player : players) {

@@ -70,14 +70,34 @@ bool GameSerializer::save(
              << p.getToken() << " " // Token char
              << p.getRimCups() << " " // TimsCups
              << p.getMoney() << " " // Money
-             << p.getPosition() << endl; // Index position
+             << p.getPosition() << " "; // Index position
+
+        if(p.getPosition() == 10){ // Player is on TimsLine
+            if(!p.isInTimsLine()){
+                file << "0\n"; // Player is not in TimsLine, just on TimsSquare
+            }else{
+                file << "1 " << p.getTurnsInTimsLine(); // Is between 0 and 2. Cannot be 3 since game forces player to leave Tims.
+            }
+        }
     }
 
 
 
     // --- Write property info ---
     vector<OwnableProperty*> properties = game.getBoard().getAllOwnableProperties();
-    for(int i = 0; i < )
+    for(const OwnableProperty* prop : properties){
+        file << prop->getName() << " "; // PropertyName
+        if(!prop->getOwner()){
+            file << "BANK "; // No owner exists
+        }else{
+            file << prop->getOwner() << " "; // Owner name
+        }
+        if(prop->isMortgaged()){
+            file << "-1\n"; // Is mortgaged is indicated with -1
+        }else{
+            file << prop->getImprovementCount() << endl; // improvements
+        }
+    }
 
     return file.good();
 }
