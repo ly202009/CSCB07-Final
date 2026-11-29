@@ -19,10 +19,10 @@ using namespace std;
 
 
 //--CONSTRUCTOR--
-GameController::GameController()
+GameController::GameController(bool testingMode)
     : currentPlayerIndex{0},
       hasRolledThisTurn{false},
-      testingMode{false},
+      testingMode{testingMode},
       inTuitionDecision{false},
       inDebtState{false},
       playerInDebt{nullptr},
@@ -58,7 +58,7 @@ void GameController::initNewGame() {
 
     currentPlayerIndex = 0;
     hasRolledThisTurn = false;
-    testingMode = false;
+    // testingMode = false; This should not be here. We cannot automatically disable testingMode every time.
     inTuitionDecision = false;
     inDebtState = false;
     playerInDebt = nullptr;

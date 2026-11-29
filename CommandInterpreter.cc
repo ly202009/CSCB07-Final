@@ -6,6 +6,7 @@
 #include <sstream>
 #include <vector>
 #include <string>
+#include <stdexcept>
 #include <algorithm>
 #include <cctype>
 
@@ -115,16 +116,30 @@ bool CommandInterpreter::processCommand(const string& line) {
                    all - "Display assets of every player."
                    save <filename> - "Save the current game state to a file."
                    quit - "Quits game WITHOUT saving."
+                   roll <dice1> <dice2> - "Testing mode only command. Allows the player to predetermine dice rolls."
 )";
         }
         //ROLL
         else if (command == "roll") {
-            if (args.size() != 1) {
+            if ((args.size() != 1 && (!game.isTestingMode() || args.size() != 3))) { // Check if args is not 1 and either is not testing or args is not 3
                 cout << "Usage: roll\n";
+                cout << game.isTestingMode() << endl;
                 return true;
             }
-
-            game.executeRoll(0, 0, false);
+            if(args.size() == 3 && game.isTestingMode()){
+                try{
+                    int d1 = stoi(args[1]);
+                    int d2 = stoi(args[2]);
+                    if(d1 < 0 || d2 < 0){
+                        throw invalid_argument("Dice rolls cannot be negative numbers.");
+                    }
+                }catch(...){
+                    cout << "Usage: roll <dice1> <dice2>\nMust be a non-negative integer.\n";
+                }
+                game.executeRoll(stoi(args[1]), stoi(args[2]), true);
+            }else{
+                game.executeRoll(0, 0, false); // Regular roll
+            }
         }
 
         //NEXT

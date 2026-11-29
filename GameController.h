@@ -57,7 +57,7 @@ class GameController {
 
 public:
     //Constructor and destructor
-    GameController();
+    GameController(bool testingMode = false);
     ~GameController();
 
     //Prevent copying because this class owns unique_ptr objects
