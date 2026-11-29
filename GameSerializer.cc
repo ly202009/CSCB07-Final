@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <unordered_set>
@@ -60,11 +61,13 @@ bool GameSerializer::save(
     file << game.getActivePlayersList().size() << endl; // numPlayers (only active ones)
     for(int i = 0; i < static_cast<int>(game.players.size()); i++){
         // Get index of players by order of play from current player
-        int currentIndex = (game.currentPlayerIndex + i )% static_cast<int>(game.players.size());
+        int currentIndex = (game.currentPlayerIndex + i);
         // If the current player has already rolled, then add one to the index so we pass to the next player's turn in the saved file.
         if(game.hasRolledThisTurn){
             currentIndex += 1;
         }
+        currentIndex %= static_cast<int>(game.players.size()); // Force currentIndex within bounds
+
         Player& p = *game.players[currentIndex];
         if(p.isBankrupt()){ // Skip any players that are bankrupt
             continue;
@@ -77,11 +80,12 @@ bool GameSerializer::save(
 
         if(p.getPosition() == 10){ // Player is on TimsLine
             if(!p.isInTimsLine()){
-                file << "0\n"; // Player is not in TimsLine, just on TimsSquare
+                file << "0"; // Player is not in TimsLine, just on TimsSquare
             }else{
                 file << "1 " << p.getTurnsInTimsLine(); // Is between 0 and 2. Cannot be 3 since game forces player to leave Tims.
             }
         }
+        file << endl;
     }
 
 
@@ -93,7 +97,7 @@ bool GameSerializer::save(
         if(!prop->getOwner()){
             file << "BANK "; // No owner exists
         }else{
-            file << prop->getOwner() << " "; // Owner name
+            file << prop->getOwner()->getName() << " "; // Owner name
         }
         if(prop->isMortgaged()){
             file << "-1\n"; // Is mortgaged is indicated with -1
@@ -118,6 +122,10 @@ bool GameSerializer::load(
         return false;
     }
 
+    game.players.clear();
+    game.currentPlayerIndex = 0;
+    game.hasRolledThisTurn = false;
+
     ifstream file{filename};
 
     if (!file.is_open()) {
@@ -132,6 +140,8 @@ bool GameSerializer::load(
         cerr << numPlayers << " is an invalid number of players. Must have between 2 and 8.\n";
         return false;
     }
+    int totalCups = 0;
+    int maxCups = 4;
     for(int i = 0; i < numPlayers; i++){
         // Parse info from file
         string name;
@@ -139,31 +149,61 @@ bool GameSerializer::load(
         int timsCups;
         int money;
         int position;
-        file >> name >> token >> timsCups >> money >> position;
-        position %= 40; // Force position to go from 0-39
+        if(!(file >> name >> token >> timsCups >> money >> position)){
+            cerr << "Malformed player line in save file.\n";
+            return false;
+        }
+        if(position < 0 || position > 39){
+            cerr << name <<"'s position must be between 0-39.\n";
+            return false;
+        }
         if(name == "BANK"){
             cerr << "No players can be named BANK.\n";
+            return false;
         }
         if(position == 30){
             cerr << "Player " << name <<" cannot start on Go To Tims.\n";
+            return false;
         }
         if(money < 0){
             cerr << "Player " << name << " cannot have a negative balance of " << money << endl;
+            return false;
+        }
+        if(timsCups < 0 ){
+            cerr << "Player " << name << " cannot have negative tims cups.\n";
+            return false;
+        }
+        totalCups += timsCups;
+        if(totalCups > maxCups){
+            cerr << "Maximum of " << maxCups << " are allowed in play.\n";
+            return false;
         }
 
         unique_ptr<Player> p = make_unique<Player>(name, token, money, position);
-        game.players.push_back(move(p));
+        game.rimCupManager->setPlayerCups(*p, timsCups);
 
         int turnsInTimsLine = 0;
         bool isInTimsLine = false;
         if(position == 10){ // Player is in TimsLine
-            file >> isInTimsLine;
+            if(!(file >> isInTimsLine)){
+                cerr << "Invalid Tims Line flag for " << name << ".\n";
+                return false;
+            }
             if(isInTimsLine){
-                file >> turnsInTimsLine;
+                if(!(file >> turnsInTimsLine)){
+                    cerr << "Player " << name << " must be in Tims Line for 0-2 turns.\n";
+                    return false;
+                }
+                if(turnsInTimsLine < 0 || turnsInTimsLine > 2){
+                    cerr << "Player " << name << " must be in Tims Line for 0-2 turns.\n";
+                    return false;
+                }
                 p->setInTimsLine(isInTimsLine);
                 p->setTurnsInTimsLine(turnsInTimsLine);
             }
         }
+
+        game.players.push_back(move(p));
     }
 
 
@@ -174,10 +214,26 @@ bool GameSerializer::load(
         string propName;
         string propOwner;
         int propImprovements;
-        iss >> propName >> propOwner >> propImprovements;
+        if(!(iss >> propName)){
+            continue; // Skip blank lines
+        }
+        if(!(iss >> propOwner >> propImprovements)){
+            cerr << "Malformed property line: " << line << ".\n";
+            return false;
+        }
+        if (propImprovements < -1 || propImprovements > 5) {
+            cerr << "Invalid improvement count for " << propName << ".\n";
+            return false;
+        }
+        if(propOwner == "BANK" && propImprovements != 0){
+            cerr << "There cannot be improvements or mortgages on an unowned property.\n";
+            return false;
+        }
+
         OwnableProperty* prop = &game.board->getProperty(propName);
         if(propOwner != "BANK"){
             prop->setOwner(game.getPlayerByName(propOwner)); // Owned by propOwner
+            game.getPlayerByName(propOwner).addProperty(*prop);
         }else{
             prop->resetOwner(); // This property is owned by bank (AKA no one)
         }
@@ -186,10 +242,27 @@ bool GameSerializer::load(
             prop->setMortgaged(true);
         }else{
             prop->setMortgaged(false);
-            if(CampusBuilding* improvableProp = dynamic_cast<CampusBuilding*>(prop)){ // This is improvable
+            CampusBuilding* improvableProp = dynamic_cast<CampusBuilding*>(prop);
+            if(improvableProp){ // This is improvable
                 improvableProp->setImprovementCount(propImprovements);
+            }else if(!improvableProp && propImprovements != 0){
+                cerr << "Unimprovable properties such as Athletics Facility or Residence squares cannot have improvements.\n";
+                return false;
             }
         }
     }
+
+    for (OwnableProperty* prop : game.board->getAllOwnableProperties()) { // Validate that properties with improvements are part of a monopoly
+        if (auto* building = dynamic_cast<CampusBuilding*>(prop)) {
+            if (building->getImprovementCount() > 0 &&
+                !game.board->isMonopolyOwned(building->getBlock(), *building->getOwner())) {
+                cerr << "Property " << building->getName()
+                     << " has improvements without a monopoly.\n";
+                return false;
+            }
+        }
+    }
+    
+    game.board->notifyObservers(); // Redraw board
     return true;
 }
