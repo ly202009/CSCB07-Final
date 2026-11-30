@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -44,7 +45,6 @@ void GameController::initNewGame() {
 
     dice = make_unique<Dice>();
 
-    
     display = make_unique<TextDisplay>(*board, players);
     board->attach(*display);
 
@@ -68,8 +68,8 @@ void GameController::initNewGame() {
 
     int numPlayers = 0;
 
-    while (numPlayers < 6 || numPlayers > 8) {
-        cout << "Enter number of players (6-8): ";
+    while (numPlayers < 2 || numPlayers > 8) {
+        cout << "Enter number of players (2-8): ";
 
         string input;
         if (!getline(cin, input)) {
@@ -80,12 +80,12 @@ void GameController::initNewGame() {
             size_t pos;
             numPlayers = stoi(input, &pos);
 
-            if (pos != input.length() || numPlayers < 6 || numPlayers > 8) {
-                cout << "Please enter a number between 6 and 8.\n";
+            if (pos != input.length() || numPlayers < 2 || numPlayers > 8) {
+                cout << "Please enter a number between 2 and 8.\n";
                 numPlayers = 0;
             }
         } catch (const exception&) {
-            cout << "Invalid input. Please enter a number between 6 and 8.\n";
+            cout << "Invalid input. Please enter a number between 2 and 8.\n";
             numPlayers = 0;
         }
     }
@@ -137,7 +137,15 @@ void GameController::initNewGame() {
             tokenChoices
         );
 
+        if (chosenToken.empty()) {
+            throw runtime_error("Unable to read token selection.");
+        }
+
         char token = chosenToken[0];
+        if (find(availableTokens.begin(), availableTokens.end(), token)
+            == availableTokens.end()) {
+            throw runtime_error("Invalid token selection.");
+        }
 
         //Remove chosen token so nobody else uses it
         for (auto it = availableTokens.begin(); it != availableTokens.end(); ++it) {
@@ -250,6 +258,10 @@ void GameController::resolveDebt(Player& debtor) {
         cout << "Current money: $" << debtor.getMoney() << "\n";
 
         string choice = promptChoice("How would you like to resolve your debt?", {"mortgage", "sell improvements", "trade", "bankrupt"} );
+
+        if (choice.empty()) {
+            throw runtime_error("Input ended during debt resolution.");
+        }
 
         if (choice == "mortgage") {
             vector<string> choices;
@@ -395,7 +407,7 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
     board->movePlayer(player, total);
 
     printMessage(player.getName() + " moved to position " + to_string(player.getPosition()) + ".\n");
-    
+
     display->printBoard(cout);
 
     board->getSquare(player.getPosition()).landOn(player, *this);
@@ -444,8 +456,10 @@ void GameController::nextTurn() {
     printMessage("It is now " + players[currentPlayerIndex]->getName() + "'s turn.");
 
     //checking if we've checked all players without finding active one
-    if (checked == static_cast<int>(players.size()) && players[currentPlayerIndex]->isBankrupt()) {
-        return; // Something went wrong here.
+    if (checked == static_cast<int>(players.size()) &&
+        players[currentPlayerIndex]->isBankrupt()) {
+        checkWinCondition();
+        return;
     }
 }
 
@@ -537,7 +551,6 @@ bool GameController::tryTrade(
     const string& giveStr,
     const string& receiveStr
 ) {
-    //Validate the trade
     if (!validateTradeTerms(from, to, giveStr, receiveStr)) {
         cout << "Trade rejected: invalid trade terms.\n";
         return false;
@@ -545,66 +558,137 @@ bool GameController::tryTrade(
 
     int giveAmount = 0;
     int receiveAmount = 0;
-
     bool giveIsMoney = parseMoneyAmount(giveStr, giveAmount);
     bool receiveIsMoney = parseMoneyAmount(receiveStr, receiveAmount);
 
-    //identify properties being exchanged
-    OwnableProperty* propertyFrom = nullptr;
-    OwnableProperty* propertyTo = nullptr;
+    OwnableProperty* propertyFrom = nullptr; //'from' gives this to 'to'
+    OwnableProperty* propertyTo = nullptr;   //'to' gives this to 'from'
 
-    if (!giveIsMoney) {
-        propertyFrom = &board->getProperty(giveStr);
+    if (!giveIsMoney) propertyFrom = &board->getProperty(giveStr);
+    if (!receiveIsMoney) propertyTo = &board->getProperty(receiveStr);
+
+    //Calculate mandatory mortgage transfer fees before changing anything
+    int feeOwedByFrom = (propertyTo != nullptr && propertyTo->isMortgaged())
+        ? propertyTo->getPurchaseCost() / 10 : 0;
+    int feeOwedByTo = (propertyFrom != nullptr && propertyFrom->isMortgaged())
+        ? propertyFrom->getPurchaseCost() / 10 : 0;
+
+    //Check the complete mandatory cash obligations, including any cash
+    //being exchanged, prevents partially completed trades
+    long long totalFromMustPay = feeOwedByFrom;
+    long long totalToMustPay = feeOwedByTo;
+
+    if (giveIsMoney) totalFromMustPay += giveAmount;
+    if (receiveIsMoney) totalToMustPay += receiveAmount;
+
+    if (totalFromMustPay > from.getMoney() ||
+        totalToMustPay > to.getMoney()) {
+        cout << "Trade rejected: a player cannot afford the cash and "
+        << "mandatory mortgage transfer fees.\n";
+        return false;
     }
 
-    if (!receiveIsMoney) {
-        propertyTo = &board->getProperty(receiveStr);
+    //Ask the recipient of each mortgaged property whether they want to unmortgage immediately
+    //the extra payment is 50% of purchase price
+    //the mandatory 10% transfer fee is separate
+    bool unmortgageForTo = false;
+    bool unmortgageForFrom = false;
+
+    if (propertyFrom != nullptr && propertyFrom->isMortgaged()) {
+        string choice = promptChoice(
+            to.getName() + ", do you want to unmortgage " +
+            propertyFrom->getName() + " for 50% of its original purchase price?",
+            {"yes", "no"}
+        );
+
+        if (choice == "yes") {
+            long long total = totalToMustPay +
+                propertyFrom->getPurchaseCost() / 2;
+            if (total <= to.getMoney()) {
+                unmortgageForTo = true;
+            } else {
+                cout << to.getName()
+                     << " cannot afford the immediate unmortgage payment. "
+                     << "The property will remain mortgaged.\n";
+            }
+        } else if (choice.empty()) {
+            cout << "Trade cancelled because the response could not be read.\n";
+            return false;
+        }
     }
 
-    //Transfer money
-    if (giveIsMoney) {
-        from.pay(giveAmount, to);
+    if (propertyTo != nullptr && propertyTo->isMortgaged()) {
+        string choice = promptChoice(
+            from.getName() + ", do you want to unmortgage " +
+            propertyTo->getName() + " for 50% of its original purchase price?",
+            {"yes", "no"}
+        );
+
+        if (choice == "yes") {
+            long long total = totalFromMustPay +
+                propertyTo->getPurchaseCost() / 2;
+            if (total <= from.getMoney()) {
+                unmortgageForFrom = true;
+            } else {
+                cout << from.getName()
+                     << " cannot afford the immediate unmortgage payment. "
+                     << "The property will remain mortgaged.\n";
+            }
+        } else if (choice.empty()) {
+            cout << "Trade cancelled because the response could not be read.\n";
+            return false;
+        }
     }
 
-    if (receiveIsMoney) {
-        to.pay(receiveAmount, from);
+    //All required payments checked
+    //Complete the money transfers
+    if (giveIsMoney && !from.pay(giveAmount, to)) {
+        cout << "Trade rejected: the offering player could not make payment.\n";
+        return false;
+    }
+    if (receiveIsMoney && !to.pay(receiveAmount, from)) {
+        cout << "Trade rejected: the receiving player could not make payment.\n";
+        return false;
     }
 
-    //Transfer properties
-    int feeOwedByFrom = 0;
-    int feeOwedByTo = 0;
+    // Collect the mandatory 10% mortgage transfer fees.
+    if (feeOwedByFrom > 0 && !from.payBank(feeOwedByFrom)) {
+        cout << "Trade could not be completed because the mortgage fee "
+             << "could not be collected from " << from.getName() << ".\n";
+        return false;
+    }
+    if (feeOwedByTo > 0 && !to.payBank(feeOwedByTo)) {
+        cout << "Trade could not be completed because the mortgage fee "
+             << "could not be collected from " << to.getName() << ".\n";
+        return false;
+    }
 
-    //'to' reviecing property
+    //Collect optional immediate unmortgage payments
+    if (unmortgageForTo) {
+        int cost = propertyFrom->getPurchaseCost() / 2;
+        if (to.payBank(cost)) {
+            propertyFrom->setMortgaged(false);
+            cout << propertyFrom->getName() << " has been unmortgaged.\n";
+        }
+    }
+    if (unmortgageForFrom) {
+        int cost = propertyTo->getPurchaseCost() / 2;
+        if (from.payBank(cost)) {
+            propertyTo->setMortgaged(false);
+            cout << propertyTo->getName() << " has been unmortgaged.\n";
+        }
+    }
+
+    //Transfer property ownership only after all payments are collected
     if (propertyFrom != nullptr) {
         from.removeProperty(*propertyFrom);
         propertyFrom->setOwner(to);
         to.addProperty(*propertyFrom);
-
-        //payment from 'to'
-        if (propertyFrom->isMortgaged()) {
-            feeOwedByTo += propertyFrom->getPurchaseCost() / 10;
-        }
     }
-
-    //'from' recieving property
     if (propertyTo != nullptr) {
         to.removeProperty(*propertyTo);
         propertyTo->setOwner(from);
         from.addProperty(*propertyTo);
-
-        //payment from 'from'
-        if (propertyTo->isMortgaged()) {
-            feeOwedByFrom += propertyTo->getPurchaseCost() / 10;
-        }
-    }
-
-    //mortgage transfer fees
-    if (feeOwedByFrom > 0 && !from.payBank(feeOwedByFrom)) {
-        enterBankDebtLoop(from, feeOwedByFrom);
-    }
-
-    if (feeOwedByTo > 0 && !to.payBank(feeOwedByTo)) {
-        enterBankDebtLoop(to, feeOwedByTo);
     }
 
     cout << "Trade completed between " << from.getName() << " and " << to.getName() << ".\n";
@@ -654,16 +738,6 @@ bool GameController::validateTradeTerms(
         return false;
     }
 
-    //Check that the receiving player can afford the money being offered.
-    if (receiveIsMoney && !to.canAfford(receiveAmount)) {
-        return false;
-    }
-    
-    //Check that the giving player can afford the money being offered.
-    if (giveIsMoney && !from.canAfford(giveAmount)) {
-        return false;
-    }
-
     //Validate the property being offered by player "from"
     if (!giveIsMoney) {
         OwnableProperty& property = board->getProperty(giveStr);
@@ -705,18 +779,29 @@ void GameController::enterDebtLoop(
     int debt
 ) {
     if (debt <= 0) return;
+    if (inDebtState) {
+        throw runtime_error("A debt-resolution loop is already active.");
+    }
 
     inDebtState = true;
     playerInDebt = &debtor;
     creditorPlayer = &creditor;
     amountOwed = debt;
 
-    resolveDebt(debtor); //helper
-
-    if (!debtor.isBankrupt()) {
-        if (debtor.pay(amountOwed, creditor)) {
-            cout << debtor.getName() << " paid $" << amountOwed << " to " << creditor.getName() << ".\n";
+    try {
+        resolveDebt(debtor);
+        if (!debtor.isBankrupt() && debtor.getMoney() >= amountOwed) {
+            if (debtor.pay(amountOwed, creditor)) {
+                cout << debtor.getName() << " paid $" << amountOwed
+                     << " to " << creditor.getName() << ".\n";
+            }
         }
+    } catch (...) {
+        inDebtState = false;
+        playerInDebt = nullptr;
+        creditorPlayer = nullptr;
+        amountOwed = 0;
+        throw;
     }
 
     inDebtState = false;
@@ -730,18 +815,29 @@ void GameController::enterBankDebtLoop(
     int debt
 ) {
     if (debt <= 0) return;
+    if (inDebtState) {
+        throw runtime_error("A debt-resolution loop is already active.");
+    }
 
     inDebtState = true;
     playerInDebt = &debtor;
     creditorPlayer = nullptr;
     amountOwed = debt;
 
-    resolveDebt(debtor); //helper
-
-    if (!debtor.isBankrupt()) {
-        if (debtor.payBank(amountOwed)) {
-            cout << debtor.getName() << " paid $" << amountOwed << " to the Bank.\n";
+    try {
+        resolveDebt(debtor);
+        if (!debtor.isBankrupt() && debtor.getMoney() >= amountOwed) {
+            if (debtor.payBank(amountOwed)) {
+                cout << debtor.getName() << " paid $" << amountOwed
+                     << " to the Bank.\n";
+            }
         }
+    } catch (...) {
+        inDebtState = false;
+        playerInDebt = nullptr;
+        creditorPlayer = nullptr;
+        amountOwed = 0;
+        throw;
     }
 
     inDebtState = false;
