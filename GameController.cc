@@ -419,6 +419,16 @@ void GameController::nextTurn() {
     if (players.empty()) {
         throw runtime_error("No players available.");
     }
+
+    if (inDebtState || inTuitionDecision) {
+        cout << "You must resolve your current decision first.\n";
+        return;
+    }
+
+    if (!hasRolledThisTurn) {
+        cout << "You must roll before ending your turn!\n";
+        return;
+    }
     //player counter (don't want infinite loop if everyone is bankrupt)
     int checked = 0;
     //move player
