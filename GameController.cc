@@ -1,7 +1,6 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
-#include <limits>
 
 #include "GameController.h"
 #include "Player.h"
@@ -684,7 +683,7 @@ bool GameController::validateTradeTerms(
 
 
 //--DEBT AND BANKRUPTCY--
-void GameController::eenterDebtLoop(
+void GameController::enterDebtLoop(
     Player& debtor,
     Player& creditor,
     int debt
