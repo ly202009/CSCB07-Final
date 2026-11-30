@@ -629,7 +629,13 @@ bool GameController::validateTradeTerms(
         return false;
     }
 
-    if (!receiveIsMoney && !board->hasProperty(receiveStr)) {
+    //Check that the offering player can afford the money
+    if (giveIsMoney && !from.canAfford(giveAmount)) {
+        return false;
+    }
+
+    //Check that the receiving player can afford the money
+    if (receiveIsMoney && !to.canAfford(receiveAmount)) {
         return false;
     }
 
