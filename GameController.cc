@@ -44,9 +44,94 @@ void GameController::initNewGame() {
 
     dice = make_unique<Dice>();
 
-    //dummies
-    players.push_back(make_unique<Player>("Alice", 'G'));
-    players.push_back(make_unique<Player>("Bob", 'B'));
+    //PLAYER SETUP
+    players.clear();
+
+    int numPlayers = 0;
+
+    while (numPlayers < 6 || numPlayers > 8) {
+        cout << "Enter number of players (6-8): ";
+
+        string input;
+        if (!getline(cin, input)) {
+            throw runtime_error("can't read number of players");
+        }
+
+        try {
+            size_t pos;
+            numPlayers = stoi(input, &pos);
+
+            if (pos != input.length() || numPlayers < 6 || numPlayers > 8) {
+                cout << "Please enter a number between 6 and 8.\n";
+                numPlayers = 0;
+            }
+        } catch (const exception&) {
+            cout << "Invalid input. Please enter a number between 6 and 8.\n";
+            numPlayers = 0;
+        }
+    }
+
+    vector<char> availableTokens = {'R', 'B', 'D', 'P', 'S', '$', 'L', 'H'};
+
+    for (int i = 0; i < numPlayers; ++i) {
+        string name;
+
+        //Get a unique player name
+        while (true) {
+            cout << "Enter name for Player " << (i + 1) << ": ";
+
+            if (!getline(cin, name)) {
+                throw runtime_error("Unable to read player name.");
+            }
+
+            if (name.empty()) {
+                cout << "Name cannot be empty.\n";
+                continue;
+            }
+
+            bool duplicate = false;
+
+            for (const auto& player : players) {
+                if (player->getName() == name) {
+                    duplicate = true;
+                    break;
+                }
+            }
+
+            if (duplicate) {
+                cout << "That name is already taken. Choose another name.\n";
+                continue;
+            }
+
+            break;
+        }
+
+        //let the player choose an available token
+        vector<string> tokenChoices;
+
+        for (char token : availableTokens) {
+            tokenChoices.push_back(string(1, token));
+        }
+
+        string chosenToken = promptChoice(
+            name + ", choose your token:",
+            tokenChoices
+        );
+
+        char token = chosenToken[0];
+
+        //Remove choosen token so nobody else uses it
+        for (auto it = availableTokens.begin(); it != availableTokens.end(); ++it) {
+            if (*it == token) {
+                availableTokens.erase(it);
+                break;
+            }
+        }
+
+        players.push_back(make_unique<Player>(name, token));
+
+        cout << name << " joined the game with token " << token << ".\n";
+    }
 
     display = make_unique<TextDisplay>(*board, players);
     board->attach(*display);
