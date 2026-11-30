@@ -1,11 +1,15 @@
 #include "CommandInterpreter.h"
 #include "GameController.h"
 #include "Player.h"
+#include "TimsLine.h"
+#include "OwnableProperty.h"
+#include "Board.h"
 
 #include <iostream>
 #include <sstream>
 #include <vector>
 #include <string>
+#include <stdexcept>
 #include <algorithm>
 #include <cctype>
 
@@ -22,8 +26,8 @@ void CommandInterpreter::runCommandLoop() {
     cout << "\nWelcome to Scarbopoly! (Monopoly but in the hood)\n";
     cout << "Enter a command to begin playing.\n";
 
-    while (true) {
-        cout << "> ";
+    while (!game.checkWinCondition()) {
+        cout << "(h for help) > ";
 
         if (!getline(cin, line)) {
             break;
@@ -101,14 +105,46 @@ bool CommandInterpreter::processCommand(const string& line) {
     string command = args[0];
 
     try {
+        // HELP
+        if(command == "h" || command == "help"){
+            cout << R"(command <argument> option1/option2 - "Command description."
+                   roll - "Roll the dice for your turn."
+                   next - "Pass to the next player's turn."
+                   trade <name> <give> <receive> - "Offer the next player a trade."
+                   improve <property> buy/sell - "Buy or sell an improvement to a property."
+                   mortgage <property> - "Mortgage a property. You can only mortgage properties with no improvements."
+                   unmortgage <property> - "Unmortgage a property. This costs 60% of the original property price."
+                   bankrupt - "Declare bankruptcy. Only available if the player is in debt."
+                   assets - "Print the current player's assets."
+                   all - "Display assets of every player."
+                   board - "Prints out the entire board."
+                   info <property> - "Print the info associated with an ownable property."
+                   save <filename> - "Save the current game state to a file."
+                   quit - "Quits game WITHOUT saving."
+                   roll <dice1> <dice2> - "Testing mode only command. Allows the player to predetermine dice rolls."
+)";
+        }
         //ROLL
-        if (command == "roll") {
-            if (args.size() != 1) {
+        else if (command == "roll") {
+            if ((args.size() != 1 && (!game.isTestingMode() || args.size() != 3))) { // Check if args is not 1 and either is not testing or args is not 3
                 cout << "Usage: roll\n";
+                cout << game.isTestingMode() << endl;
                 return true;
             }
-
-            game.executeRoll(0, 0, false);
+            if(args.size() == 3 && game.isTestingMode()){
+                try{
+                    int d1 = stoi(args[1]);
+                    int d2 = stoi(args[2]);
+                    if(d1 < 0 || d2 < 0){
+                        throw invalid_argument("Dice rolls cannot be negative numbers.");
+                    }
+                }catch(...){
+                    cout << "Usage: roll <dice1> <dice2>\nMust be a non-negative integer.\n";
+                }
+                game.executeRoll(stoi(args[1]), stoi(args[2]), true);
+            }else{
+                game.executeRoll(0, 0, false); // Regular roll
+            }
         }
 
         //NEXT
@@ -281,6 +317,35 @@ bool CommandInterpreter::processCommand(const string& line) {
             }
 
             game.printAssets(true);
+        }
+
+        // BOARD
+        else if (command == "board"){
+            if(args.size() != 1){
+                cout << "Usage: board\n";
+                return true;
+            }
+            game.printBoard();
+        }
+
+        // INFO
+        else if (command == "info"){
+            if(args.size() != 2){
+                cout << "Usage: info <property>\n";
+                return true;
+            }
+            if(game.getBoard().hasProperty(args[1])){
+                OwnableProperty& prop = game.getBoard().getProperty(args[1]);
+                cout << "Property: " << args[1] << '\n'
+                     << "Owned By: " << (prop.getOwner() ? prop.getOwner()->getName() : "No one") << '\n'
+                     << "Purchase Cost: $" << prop.getPurchaseCost() << '\n'
+                     << "Improvements: " << prop.getImprovementCount() << '\n'
+                     << "Minimum Tuition: $" << prop.calculateTuition(0, game.getBoard()) << '\n'
+                     << "This property is " << (prop.isMortgaged() ? "mortgaged." : "unmortgaged.") << endl;
+            }else{
+                cout << "Property " << args[1] << " cannot be found.\n";
+                return true;
+            }
         }
 
         //SAVE

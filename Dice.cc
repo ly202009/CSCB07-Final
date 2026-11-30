@@ -27,8 +27,10 @@ void Dice::setState(int die1, int die2, int doublesStreak){
 }
 
 int Dice::rollTesting(int d1, int d2) {
-    if (d1 < 1 || d1 > 6 || d2 < 1 || d2 > 6) {
-        throw std::invalid_argument("Dice values must be between 1 and 6.");
+    if (d1 < 0 || d2 < 0) {
+        throw std::invalid_argument("Dice values must be non-negative.");
+        // As specified by the project document: "...each is ANY non-negative value and not necessarily between 1 and 6."
+        // This includes all natural numbers by proxy.
     }
 
     die1 = d1;

@@ -46,7 +46,6 @@ class GameController {
     //Private helper methods
     void resolveDebt(Player& debtor);
     bool attemptDebtTrade(Player& debtor);
-    bool checkWinCondition();
 
     bool validateTradeTerms(
         Player& from,
@@ -56,8 +55,9 @@ class GameController {
     );
 
 public:
+    bool checkWinCondition() const;
     //Constructor and destructor
-    GameController();
+    GameController(bool testingMode = false);
     ~GameController();
 
     //Prevent copying because this class owns unique_ptr objects
@@ -100,6 +100,7 @@ public:
     );
 
     void declareBankruptcy();
+    void printBoard();
 
     //Display and game state
     void printAssets(bool allPlayers);
@@ -107,16 +108,17 @@ public:
 
     //Saving and loading
     void saveState(const std::string& filename);
-    void loadState(const std::string& filename);
+    bool loadState(const std::string& filename);
 
     //Player access
     Player& getActivePlayer();
     bool hasPlayer(const std::string& name);
     Player& getPlayerByName(const std::string& name);
-    std::vector<Player*> getActivePlayersList();
+    std::vector<Player*> getActivePlayersList() const;
 
     //Component access
     Board& getBoard();
+    Board& getBoard() const;
     RimCupManager& getRimCupManager();
     AuctionManager& getAuctionManager();
     const Dice& getDice() const;
