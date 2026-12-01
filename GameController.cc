@@ -532,6 +532,8 @@ void GameController::nextTurn() {
     while (players[currentPlayerIndex]->isBankrupt() && checked < static_cast<int>(players.size()));
     //Reset turn for next player
     hasRolledThisTurn = false;
+    dice->resetStreak(); // doubles count starts fresh for the next player
+
     printMessage("It is now " + players[currentPlayerIndex]->getName() + "'s turn.");
 
     //checking if we've checked all players without finding active one
