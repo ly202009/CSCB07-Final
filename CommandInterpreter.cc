@@ -388,7 +388,7 @@ bool CommandInterpreter::processCommand(const string& line) {
                      << "Owned By: " << (prop.getOwner() ? prop.getOwner()->getName() : "No one") << '\n'
                      << "Purchase Cost: $" << prop.getPurchaseCost() << '\n'
                      << "Improvements: " << prop.getImprovementCount() << '\n'
-                     << "Minimum Tuition: $" << prop.calculateTuition(0, game.getBoard()) << '\n'
+                     << "Minimum Tuition: $" << prop.calculateTuition(2, game.getBoard()) << '\n'
                      << "This property is " << (prop.isMortgaged() ? "mortgaged." : "unmortgaged.") << endl;
             }else{
                 cout << "Property " << args[1] << " cannot be found.\n";
