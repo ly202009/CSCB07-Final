@@ -40,8 +40,21 @@ void AASquare::landOn(Player& p, GameController& game){
   }
 
   int given = rollFinancialEvent();
-  // Failed to get an award, give or take p's money
-  p.receive(given);
 
-  game.printMessage(given < 0 ? p.getName() + " lost $" + to_string(given) + " to AA." : p.getName() + " was given $" + to_string(given) + " by AA.");
+  if(given >= 0){
+    //Failed to get an award, give or take p's money
+    p.receive(given);
+    game.printMessage(p.getName() + " was given $" + to_string(given) + " by AA.");
+  }
+  else{
+    // lose money: pay the bank or go into debt if they cannot afford it
+    int loss = -given;
+    game.printMessage(p.getName() + " lost $" + to_string(loss) + " to AA.");
+    if(!p.payBank(loss)){
+      game.enterBankDebtLoop(p, loss);
+    }
+  }
+
+  
+  
 }
