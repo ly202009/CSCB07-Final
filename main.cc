@@ -4,12 +4,15 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <cstdlib>
+#include <ctime>
 
 #include "GameController.h"
 
 using namespace std;
 
 int main(int argc, char* argv[]) {
+    srand(time(nullptr)); // seed rand() so SL, AA and cups are all random and different every game
     //Accept
     //either no arguments or: -load <filename> or -testing
     bool loadGame = false;
