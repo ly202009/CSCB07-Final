@@ -21,7 +21,7 @@ class CampusBuilding : public OwnableProperty{
         CampusBuilding(const std::string &name, int index, MonopolyBlock block, int purchaseCost, int improvementCost, const std::vector<int> &tuitions);
         
         // Needs a full monopoly, not mortgaged, fewer than 5 improvements, and enough money.
-        bool buyImprovements(const Board &board);
+        bool buyImprovements(Board &board);
         
         // Owner gets half the improvement cost back.
         bool sellImprovements(const Board &board);

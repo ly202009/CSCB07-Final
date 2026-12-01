@@ -19,12 +19,13 @@ int CampusBuilding::calculateTuition(int diceRoll, const Board &board) const {
     return tuitions[improvements];
 }
 
-bool CampusBuilding::buyImprovements(const Board &board) {
+bool CampusBuilding::buyImprovements(Board &board) {
     if (owner == nullptr || mortgaged) return false;
     if (!board.isMonopolyOwned(block, *owner)) return false;
     if (improvements >= 5) return false;
     if (!owner->payBank(improvementCost)) return false;
     ++improvements;
+    board.notifyObservers();
     return true;
 }
 
