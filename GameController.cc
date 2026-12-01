@@ -492,7 +492,7 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
     board->getSquare(player.getPosition()).landOn(player, *this);
 
     //--CHECK WHETHER PLAYER CAN ROLL AGAIN--
-    if (player.isInTimsLine() || inDebtState || inTuitionDecision) {
+    if (player.isBankrupt() || player.isInTimsLine() || inDebtState || inTuitionDecision) {
         hasRolledThisTurn = true;
     }
     else if (doubles) {
