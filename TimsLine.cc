@@ -36,14 +36,14 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
 
   string choice = game.promptChoice("You are in Tims Line. Choose an action (roll / pay 50 / use cup):", choices);
 
-  if(choice == "pay"){
+  if(choice == "pay 50"){
     p.payBank(exitFee);
     p.setInTimsLine(false);
     p.setTurnsInTimsLine(0);
     return true; // Left before rolling -> Take normal roll
   }
 
-  if(choice == "cup"){
+  if(choice == "use cup"){
     cups.useCup(p);
     p.setInTimsLine(false);
     p.setTurnsInTimsLine(0);
@@ -71,7 +71,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
   p.setTurnsInTimsLine(turns);
 
   if(turns < maxTurnsInLine){
-    return true; // Player did not leave tims, roll is spent
+    return false; // Player did not leave tims, roll is spent
   }
 
   string forcedChoice = "pay";
