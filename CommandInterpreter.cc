@@ -27,6 +27,8 @@ void CommandInterpreter::runCommandLoop() {
     cout << "Enter a command to begin playing.\n";
 
     while (!game.checkWinCondition()) {
+        //Display whose turn it is before every command prompt
+        cout << "\n[" << game.getActivePlayer().getName() << "'s turn] ";
         cout << "(h for help) > ";
 
         if (!getline(cin, line)) {
@@ -71,20 +73,6 @@ string CommandInterpreter::promptChoice(
     }
 }
 
-//Check if string = a positive integer amount of money
-static bool isMoneyAmount(const string& value) {
-    if (value.empty()) {
-        return false;
-    }
-
-    for (char c : value) {
-        if (!isdigit(static_cast<unsigned char>(c))) {
-            return false;
-        }
-    }
-
-    return true;
-}
 
 //Process one command
 bool CommandInterpreter::processCommand(const string& line) {
@@ -110,7 +98,7 @@ bool CommandInterpreter::processCommand(const string& line) {
             cout << R"(command <argument> option1/option2 - "Command description."
                    roll - "Roll the dice for your turn."
                    next - "Pass to the next player's turn."
-                   trade <name> <give> <receive> - "Offer the next player a trade."
+                   trade <name> <give item(s)> for <receive item(s)> - "Offer selected player a trad."
                    improve <property> buy/sell - "Buy or sell an improvement to a property."
                    mortgage <property> - "Mortgage a property. You can only mortgage properties with no improvements."
                    unmortgage <property> - "Unmortgage a property. This costs 60% of the original property price."
@@ -157,20 +145,55 @@ bool CommandInterpreter::processCommand(const string& line) {
             game.nextTurn();
         }
 
+
         //TRADE
         else if (command == "trade") {
-            if (args.size() != 4) {
-                cout << "Usage: trade <name> <give> <receive>\n";
+            //Expected format:
+            //trade <name> <give items> for <receive items>
+            //Example: trade Bob IC, IA for HL, 300
+
+            if (args.size() < 5) {
+                cout << "Usage: trade <name> <give items> for <receive items>\n";
                 return true;
             }
 
             string targetName = args[1];
-            string give = args[2];
-            string receive = args[3];
 
-            //reject money-for-money trades
-            if (isMoneyAmount(give) && isMoneyAmount(receive)) {
-                cout << "Invalid trade: you cannot trade money for money.\n";
+            //Find the "for" separator.
+            auto separator = find(args.begin() + 2, args.end(), "for");
+
+            if (separator == args.end() ||
+                separator == args.begin() + 2 ||
+                separator == args.end() - 1) {
+                cout << "Usage: trade <name> <give items> for <receive items>\n";
+                return true;
+            }
+
+            //Build the complete give offer
+            string give;
+
+            for (auto it = args.begin() + 2; it != separator; ++it) {
+                if (!give.empty()) {
+                    give += " ";
+                }
+
+                give += *it;
+            }
+
+            //Build the complete receive offer
+            string receive;
+
+            for (auto it = separator + 1; it != args.end(); ++it) {
+                if (!receive.empty()) {
+                    receive += " ";
+                }
+
+                receive += *it;
+            }
+
+            //Reject multiple "for" separators
+            if (find(separator + 1, args.end(), "for") != args.end()) {
+                cout << "Invalid trade: use only one 'for' separator.\n";
                 return true;
             }
 
@@ -188,17 +211,41 @@ bool CommandInterpreter::processCommand(const string& line) {
                 return true;
             }
 
-            //Ask other player if they accept the offer
-            cout << currentPlayer.getName() << " offers " << give << " to " << targetPlayer.getName()
+            if (currentPlayer.isBankrupt() || targetPlayer.isBankrupt()) {
+                cout << "Bankrupt players cannot trade.\n";
+                return true;
+            }
+
+            //Display everyone's assets before the trade
+            cout << "\n--- Assets before trade ---\n";
+            game.printAssets(true);
+
+            //Display the proposed trade
+            cout << "\n" << currentPlayer.getName() << " offers "
+                 << give << " to " << targetPlayer.getName()
                  << " in exchange for " << receive << ".\n";
 
-            string response = promptChoice(targetPlayer.getName() + ", do you accept this trade?", {"accept", "reject"});
+            // Ask the other player whether they accept.
+            string response = promptChoice(
+                targetPlayer.getName() + ", do you accept this trade?",
+                {"accept", "reject"}
+            );
 
             if (response == "accept") {
                 if (game.tryTrade(currentPlayer, targetPlayer, give, receive)) {
-                    cout << "Trade completed successfully.\n";
+                    cout << "\nTrade completed successfully.\n";
+
+                    cout << currentPlayer.getName() << " gives "
+                         << give << " and receives " << receive << ".\n";
+
+                    cout << targetPlayer.getName() << " gives "
+                         << receive << " and receives " << give << ".\n";
+
+                    // Display everyone's updated assets.
+                    cout << "\n--- Assets after trade ---\n";
+                    game.printAssets(true);
                 } else {
-                    cout << "Trade could not be completed.\n";
+                    cout << "Trade could not be completed. Check the offered assets.\n";
                 }
             } else if (response == "reject") {
                 cout << "Trade rejected.\n";
@@ -206,6 +253,7 @@ bool CommandInterpreter::processCommand(const string& line) {
                 cout << "Trade cancelled.\n";
             }
         }
+
 
         //IMPROVE
         else if (command == "improve") {
