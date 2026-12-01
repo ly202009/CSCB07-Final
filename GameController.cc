@@ -2,6 +2,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <cctype>
 
 #include "GameController.h"
 #include "Player.h"
@@ -164,22 +165,81 @@ void GameController::initNewGame() {
 
 
 //--HELPERS--
-//helper for checkign if string is +integer
+//struct for everything a player is offering in a trade
+struct TradeOffer{
+    vector<string> properties;
+    int money = 0;
+    bool hasMoney = false;
+};
+
+//removes spaces at the beginning and end
+string trim(const string& text) {
+    size_t start = text.find_first_not_of(" \t");
+
+    if (start == string::npos) {
+        return "";
+    }
+
+    size_t end = text.find_last_not_of(" \t");
+    return text.substr(start, end - start + 1);
+}
+
+//checks if string contains a positive integer
 bool parseMoneyAmount(const string& text, int& amount) {
     try {
         size_t pos;
         amount = stoi(text, &pos);
 
-        //check if entire string was converted
-        if (pos != text.length() || amount <= 0) {
-            return false;
-        }
-
-        return true;
+        return pos == text.length() && amount > 0;
     }
     catch (...) {
         return false;
     }
+}
+
+//converts an offer such as "IC, HH, 200" into its properties and money
+bool parseTradeOffer(const string& text, TradeOffer& offer) {
+    offer.properties.clear();
+    offer.money = 0;
+    offer.hasMoney = false;
+
+    size_t start = 0;
+
+    while (start < text.length()) {
+        size_t comma = text.find(',', start);
+
+        string item;
+
+        if (comma == string::npos) {
+            item = trim(text.substr(start));
+            start = text.length();
+        } else {
+            item = trim(text.substr(start, comma - start));
+            start = comma + 1;
+        }
+
+        //reject empty items, including consecutive commas
+        if (item.empty()) {
+            return false;
+        }
+
+        int amount = 0;
+
+        if (parseMoneyAmount(item, amount)) {
+            //only one money amount is allowed per side
+            if (offer.hasMoney) {
+                return false;
+            }
+
+            offer.money = amount;
+            offer.hasMoney = true;
+        } else {
+            offer.properties.push_back(item);
+        }
+    }
+
+    //an offer must contain at least one property or money
+    return !offer.properties.empty() || offer.hasMoney;
 }
 
 //helper for debt trading
@@ -216,12 +276,12 @@ bool GameController::attemptDebtTrade(Player& debtor) {
     string give;
     string receive;
 
-    cout << "What are you offering? ";
+    cout << "What are you offering? (Separate properties with commas, e.g. IA, IC, 100): ";
     if (!getline(cin, give)) {
         return false;
     }
 
-    cout << "What do you want in return? ";
+    cout << "What do you want in return? (Separate properties with commas, e.g. HL, 300): ";
     if (!getline(cin, receive)) {
         return false;
     }
@@ -556,142 +616,217 @@ bool GameController::tryTrade(
         return false;
     }
 
-    int giveAmount = 0;
-    int receiveAmount = 0;
-    bool giveIsMoney = parseMoneyAmount(giveStr, giveAmount);
-    bool receiveIsMoney = parseMoneyAmount(receiveStr, receiveAmount);
+    TradeOffer give;
+    TradeOffer receive;
 
-    OwnableProperty* propertyFrom = nullptr; //'from' gives this to 'to'
-    OwnableProperty* propertyTo = nullptr;   //'to' gives this to 'from'
+    parseTradeOffer(giveStr, give);
+    parseTradeOffer(receiveStr, receive);
 
-    if (!giveIsMoney) propertyFrom = &board->getProperty(giveStr);
-    if (!receiveIsMoney) propertyTo = &board->getProperty(receiveStr);
+    //find all properties being exchanged
+    vector<OwnableProperty*> propertiesFrom;
+    vector<OwnableProperty*> propertiesTo;
 
-    //Calculate mandatory mortgage transfer fees before changing anything
-    int feeOwedByFrom = (propertyTo != nullptr && propertyTo->isMortgaged())
-        ? propertyTo->getPurchaseCost() / 10 : 0;
-    int feeOwedByTo = (propertyFrom != nullptr && propertyFrom->isMortgaged())
-        ? propertyFrom->getPurchaseCost() / 10 : 0;
+    for (const string& name : give.properties) {
+        propertiesFrom.push_back(&board->getProperty(name));
+    }
 
-    //Check the complete mandatory cash obligations, including any cash
-    //being exchanged, prevents partially completed trades
-    long long totalFromMustPay = feeOwedByFrom;
-    long long totalToMustPay = feeOwedByTo;
+    for (const string& name : receive.properties) {
+        propertiesTo.push_back(&board->getProperty(name));
+    }
 
-    if (giveIsMoney) totalFromMustPay += giveAmount;
-    if (receiveIsMoney) totalToMustPay += receiveAmount;
+    //calculate mandatory mortgage fees
+    int feeOwedByFrom = 0;
+    int feeOwedByTo = 0;
+
+    for (OwnableProperty* property : propertiesTo) {
+        if (property->isMortgaged()) {
+            feeOwedByFrom += property->getPurchaseCost() / 10;
+        }
+    }
+
+    for (OwnableProperty* property : propertiesFrom) {
+        if (property->isMortgaged()) {
+            feeOwedByTo += property->getPurchaseCost() / 10;
+        }
+    }
+
+    //Calculate each player's total mandatory payment
+    long long totalFromMustPay = feeOwedByFrom + give.money;
+    long long totalToMustPay = feeOwedByTo + receive.money;
 
     if (totalFromMustPay > from.getMoney() ||
         totalToMustPay > to.getMoney()) {
-        cout << "Trade rejected: a player cannot afford the cash and "
-        << "mandatory mortgage transfer fees.\n";
+        cout << "Trade rejected: a player cannot afford the cash "
+             << "and mandatory mortgage transfer fees.\n";
         return false;
     }
 
-    //Ask the recipient of each mortgaged property whether they want to unmortgage immediately
-    //the extra payment is 50% of purchase price
-    //the mandatory 10% transfer fee is separate
-    bool unmortgageForTo = false;
-    bool unmortgageForFrom = false;
+    //Ask each recipient whether they want to immediately unmortgage
+    //any mortgaged properties they are receiving
+    vector<bool> unmortgageForTo(propertiesFrom.size(), false);
+    vector<bool> unmortgageForFrom(propertiesTo.size(), false);
 
-    if (propertyFrom != nullptr && propertyFrom->isMortgaged()) {
+    long long optionalCostForTo = 0;
+    long long optionalCostForFrom = 0;
+
+    //ask "to" about properties offered by "from"
+    for (size_t i = 0; i < propertiesFrom.size(); ++i) {
+        OwnableProperty* property = propertiesFrom[i];
+
+        if (!property->isMortgaged()) {
+            continue;
+        }
+
         string choice = promptChoice(
-            to.getName() + ", do you want to unmortgage " +
-            propertyFrom->getName() + " for 50% of its original purchase price?",
+            to.getName() + ", do you want to immediately unmortgage " +
+            property->getName() + " for 50% of its original purchase price?",
             {"yes", "no"}
         );
 
-        if (choice == "yes") {
-            long long total = totalToMustPay +
-                propertyFrom->getPurchaseCost() / 2;
-            if (total <= to.getMoney()) {
-                unmortgageForTo = true;
-            } else {
-                cout << to.getName()
-                     << " cannot afford the immediate unmortgage payment. "
-                     << "The property will remain mortgaged.\n";
-            }
-        } else if (choice.empty()) {
-            cout << "Trade cancelled because the response could not be read.\n";
+        if (choice.empty()) {
+            cout << "Trade cancelled.\n";
             return false;
+        }
+
+        if (choice == "yes") {
+            unmortgageForTo[i] = true;
+            optionalCostForTo += property->getPurchaseCost() / 2;
         }
     }
 
-    if (propertyTo != nullptr && propertyTo->isMortgaged()) {
+    //ask "from" about properties offered by "to"
+    for (size_t i = 0; i < propertiesTo.size(); ++i) {
+        OwnableProperty* property = propertiesTo[i];
+
+        if (!property->isMortgaged()) {
+            continue;
+        }
+
         string choice = promptChoice(
-            from.getName() + ", do you want to unmortgage " +
-            propertyTo->getName() + " for 50% of its original purchase price?",
+            from.getName() + ", do you want to immediately unmortgage " +
+            property->getName() + " for 50% of its original purchase price?",
             {"yes", "no"}
         );
 
-        if (choice == "yes") {
-            long long total = totalFromMustPay +
-                propertyTo->getPurchaseCost() / 2;
-            if (total <= from.getMoney()) {
-                unmortgageForFrom = true;
-            } else {
-                cout << from.getName()
-                     << " cannot afford the immediate unmortgage payment. "
-                     << "The property will remain mortgaged.\n";
-            }
-        } else if (choice.empty()) {
-            cout << "Trade cancelled because the response could not be read.\n";
+        if (choice.empty()) {
+            cout << "Trade cancelled.\n";
             return false;
         }
-    }
 
-    //All required payments checked
-    //Complete the money transfers
-    if (giveIsMoney && !from.pay(giveAmount, to)) {
-        cout << "Trade rejected: the offering player could not make payment.\n";
-        return false;
-    }
-    if (receiveIsMoney && !to.pay(receiveAmount, from)) {
-        cout << "Trade rejected: the receiving player could not make payment.\n";
-        return false;
-    }
-
-    // Collect the mandatory 10% mortgage transfer fees.
-    if (feeOwedByFrom > 0 && !from.payBank(feeOwedByFrom)) {
-        cout << "Trade could not be completed because the mortgage fee "
-             << "could not be collected from " << from.getName() << ".\n";
-        return false;
-    }
-    if (feeOwedByTo > 0 && !to.payBank(feeOwedByTo)) {
-        cout << "Trade could not be completed because the mortgage fee "
-             << "could not be collected from " << to.getName() << ".\n";
-        return false;
-    }
-
-    //Collect optional immediate unmortgage payments
-    if (unmortgageForTo) {
-        int cost = propertyFrom->getPurchaseCost() / 2;
-        if (to.payBank(cost)) {
-            propertyFrom->setMortgaged(false);
-            cout << propertyFrom->getName() << " has been unmortgaged.\n";
-        }
-    }
-    if (unmortgageForFrom) {
-        int cost = propertyTo->getPurchaseCost() / 2;
-        if (from.payBank(cost)) {
-            propertyTo->setMortgaged(false);
-            cout << propertyTo->getName() << " has been unmortgaged.\n";
+        if (choice == "yes") {
+            unmortgageForFrom[i] = true;
+            optionalCostForFrom += property->getPurchaseCost() / 2;
         }
     }
 
-    //Transfer property ownership only after all payments are collected
-    if (propertyFrom != nullptr) {
-        from.removeProperty(*propertyFrom);
-        propertyFrom->setOwner(to);
-        to.addProperty(*propertyFrom);
-    }
-    if (propertyTo != nullptr) {
-        to.removeProperty(*propertyTo);
-        propertyTo->setOwner(from);
-        from.addProperty(*propertyTo);
+    //If a player cannot afford all their optional unmortgage payments,
+    //one of their optional unmortgages will happen.
+    if (totalToMustPay + optionalCostForTo > to.getMoney()) {
+        cout << to.getName()
+             << " cannot afford all their immediate unmortgage payments. "
+             << "Those properties will remain mortgaged.\n";
+
+        fill(unmortgageForTo.begin(), unmortgageForTo.end(), false);
     }
 
-    cout << "Trade completed between " << from.getName() << " and " << to.getName() << ".\n";
+    if (totalFromMustPay + optionalCostForFrom > from.getMoney()) {
+        cout << from.getName()
+             << " cannot afford all their immediate unmortgage payments. "
+             << "Those properties will remain mortgaged.\n";
+
+        fill(unmortgageForFrom.begin(), unmortgageForFrom.end(), false);
+    }
+
+    // Transfer the cash being exchanged.
+    if (give.hasMoney && !from.pay(give.money, to)) {
+        cout << "Trade rejected: " << from.getName()
+             << " could not make the payment.\n";
+        return false;
+    }
+
+    if (receive.hasMoney && !to.pay(receive.money, from)) {
+        cout << "Trade rejected: " << to.getName()
+             << " could not make the payment.\n";
+        return false;
+    }
+
+    // Collect mandatory mortgage transfer fees.
+    if (feeOwedByFrom > 0) {
+        if (!from.payBank(feeOwedByFrom)) {
+            cout << "Could not collect mortgage fees from "
+                 << from.getName() << ".\n";
+            return false;
+        }
+
+        cout << from.getName() << " paid $" << feeOwedByFrom
+             << " in mortgage transfer fees.\n";
+    }
+
+    if (feeOwedByTo > 0) {
+        if (!to.payBank(feeOwedByTo)) {
+            cout << "Could not collect mortgage fees from "
+                 << to.getName() << ".\n";
+            return false;
+        }
+
+        cout << to.getName() << " paid $" << feeOwedByTo
+             << " in mortgage transfer fees.\n";
+    }
+
+    // Collect optional immediate unmortgage payments.
+    for (size_t i = 0; i < propertiesFrom.size(); ++i) {
+        if (unmortgageForTo[i]) {
+            OwnableProperty* property = propertiesFrom[i];
+            int cost = property->getPurchaseCost() / 2;
+
+            if (to.payBank(cost)) {
+                property->setMortgaged(false);
+
+                cout << to.getName() << " paid $" << cost
+                     << " to immediately unmortgage "
+                     << property->getName() << ".\n";
+            }
+        }
+    }
+
+    for (size_t i = 0; i < propertiesTo.size(); ++i) {
+        if (unmortgageForFrom[i]) {
+            OwnableProperty* property = propertiesTo[i];
+            int cost = property->getPurchaseCost() / 2;
+
+            if (from.payBank(cost)) {
+                property->setMortgaged(false);
+
+                cout << from.getName() << " paid $" << cost
+                     << " to immediately unmortgage "
+                     << property->getName() << ".\n";
+            }
+        }
+    }
+
+    // Transfer all properties offered by "from".
+    for (OwnableProperty* property : propertiesFrom) {
+        from.removeProperty(*property);
+        property->setOwner(to);
+        to.addProperty(*property);
+
+        cout << property->getName() << " transferred from "
+             << from.getName() << " to " << to.getName() << ".\n";
+    }
+
+    // Transfer all properties offered by "to".
+    for (OwnableProperty* property : propertiesTo) {
+        to.removeProperty(*property);
+        property->setOwner(from);
+        from.addProperty(*property);
+
+        cout << property->getName() << " transferred from "
+             << to.getName() << " to " << from.getName() << ".\n";
+    }
+
+    cout << "Trade completed between " << from.getName()
+         << " and " << to.getName() << ".\n";
+
     return true;
 }
 
@@ -701,69 +836,80 @@ bool GameController::validateTradeTerms(
     const string& giveStr,
     const string& receiveStr
 ) {
-
-    if (!board) {
+    if (!board || &from == &to || from.isBankrupt() || to.isBankrupt()) {
         return false;
     }
 
-    //players cannot trade with themselves or bankrupt players
-    if (&from == &to || from.isBankrupt() || to.isBankrupt()) {
+    TradeOffer give;
+    TradeOffer receive;
+
+    if (!parseTradeOffer(giveStr, give) ||
+        !parseTradeOffer(receiveStr, receive)) {
         return false;
     }
 
-    int giveAmount = 0;
-    int receiveAmount = 0;
-
-    //checkif each side represents +money
-    bool giveIsMoney = parseMoneyAmount(giveStr, giveAmount);
-    bool receiveIsMoney = parseMoneyAmount(receiveStr, receiveAmount);
-
-    //Both sides must be valid money amounts/existing properties
-    if (!giveIsMoney && !board->hasProperty(giveStr)) {
+    //trade must involve at least one property
+    if (give.properties.empty() && receive.properties.empty()) {
         return false;
     }
 
-    //Check that the offering player can afford the money
-    if (giveIsMoney && !from.canAfford(giveAmount)) {
+    //check if each player can afford their cash offer
+    if (give.hasMoney && !from.canAfford(give.money)) {
         return false;
     }
 
-    //Check that the receiving player can afford the money
-    if (receiveIsMoney && !to.canAfford(receiveAmount)) {
+    if (receive.hasMoney && !to.canAfford(receive.money)) {
         return false;
     }
 
-    //can't trade straight cash
-    if (giveIsMoney && receiveIsMoney) {
-        return false;
-    }
+    //Validate every property offered by "from"
+    for (size_t i = 0; i < give.properties.size(); ++i) {
+        const string& propertyName = give.properties[i];
 
-    //Validate the property being offered by player "from"
-    if (!giveIsMoney) {
-        OwnableProperty& property = board->getProperty(giveStr);
+        if (!board->hasProperty(propertyName)) {
+            return false;
+        }
 
-        //offering player must own the property.
+        OwnableProperty& property = board->getProperty(propertyName);
+
         if (property.getOwner() != &from) {
             return false;
         }
 
-        //property in its monopoly can have improvements.
         if (board->hasMonopolyImprovements(property.getBlock())) {
+            return false;
+        }
+
+        //Prevent offering the same property twice
+        if (find(give.properties.begin(),
+                 give.properties.begin() + i,
+                 propertyName) != give.properties.begin() + i) {
             return false;
         }
     }
 
-    //Validate the property being offered by player "to"
-    if (!receiveIsMoney) {
-        OwnableProperty& property = board->getProperty(receiveStr);
+    //Validate every property offered by "to"
+    for (size_t i = 0; i < receive.properties.size(); ++i) {
+        const string& propertyName = receive.properties[i];
 
-        //1.receiving player must own the property being offered
+        if (!board->hasProperty(propertyName)) {
+            return false;
+        }
+
+        OwnableProperty& property = board->getProperty(propertyName);
+
         if (property.getOwner() != &to) {
             return false;
         }
 
-        //2.no property in its monopoly can have improvements
         if (board->hasMonopolyImprovements(property.getBlock())) {
+            return false;
+        }
+
+        //Prevent offering the same property twice
+        if (find(receive.properties.begin(),
+                 receive.properties.begin() + i,
+                 propertyName) != receive.properties.begin() + i) {
             return false;
         }
     }
