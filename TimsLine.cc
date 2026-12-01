@@ -40,6 +40,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
     p.payBank(exitFee);
     p.setInTimsLine(false);
     p.setTurnsInTimsLine(0);
+    game.printMessage(p.getName() + " paid 50! They have escaped Tims!");
     return true; // Left before rolling -> Take normal roll
   }
 
@@ -47,6 +48,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
     cups.useCup(p);
     p.setInTimsLine(false);
     p.setTurnsInTimsLine(0);
+    game.printMessage(p.getName() + " used a rim cup! They have escaped Tims!");
     return true;  // Left before rolling -> Take normal roll
   }
 
@@ -58,6 +60,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
     dice.resetStreak(); // No bonus roll
     p.setInTimsLine(false);
     p.setTurnsInTimsLine(0);
+    game.printMessage(p.getName() + " rolled doubles! They have escaped Tims!");
 
     Board& board = game.getBoard();
     board.movePlayer(p, total);
@@ -89,6 +92,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
     Board& board = game.getBoard();
     board.movePlayer(p, total);
     board.getSquare(p.getPosition()).landOn(p, game);
+    game.printMessage(p.getName() + " used a rim cup! They have escaped Tims!");
     return false; // No roll if forced
   }
 
@@ -105,6 +109,7 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
   // Debt resolved (or paid upfront on turn 3) -> leave line and move by this roll
   p.setInTimsLine(false);
   p.setTurnsInTimsLine(0);
+  game.printMessage(p.getName() + " paid 50! They have escaped Tims!");
 
   Board& board = game.getBoard();
   board.movePlayer(p, total);
