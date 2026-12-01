@@ -15,6 +15,23 @@
 
 using namespace std;
 
+//Turns a monopoly block into text for the info command
+string blockToText(MonopolyBlock block) {
+    switch (block) {
+        case MonopolyBlock::Heritage:       return "Heritage";
+        case MonopolyBlock::Culture:        return "Culture";
+        case MonopolyBlock::Outdoors:       return "Outdoors";
+        case MonopolyBlock::Core:           return "Core";
+        case MonopolyBlock::Learning:       return "Learning";
+        case MonopolyBlock::North:          return "North";
+        case MonopolyBlock::Community:      return "Community";
+        case MonopolyBlock::Flagship:       return "Flagship";
+        case MonopolyBlock::ResidenceBlock: return "Residences";
+        case MonopolyBlock::AthleticBlock:  return "Athletic Facilities";
+    }
+    return "Unknown";
+}
+
 //constr
 CommandInterpreter::CommandInterpreter(GameController& game)
     : game{game} {}
@@ -386,6 +403,7 @@ bool CommandInterpreter::processCommand(const string& line) {
                 OwnableProperty& prop = game.getBoard().getProperty(args[1]);
                 cout << "Property: " << args[1] << '\n'
                      << "Owned By: " << (prop.getOwner() ? prop.getOwner()->getName() : "No one") << '\n'
+                     << "Monopoly Block: " << blockToText(prop.getBlock()) << '\n'    
                      << "Purchase Cost: $" << prop.getPurchaseCost() << '\n'
                      << "Improvements: " << prop.getImprovementCount() << '\n'
                      << "Minimum Tuition: $" << prop.calculateTuition(2, game.getBoard()) << '\n'
