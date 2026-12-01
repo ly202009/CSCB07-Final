@@ -108,6 +108,25 @@ void GameController::initNewGame() {
                 cout << "Name cannot be empty.\n";
                 continue;
             }
+            
+            //BANK is reserved so player cannot choose this name
+            if(name == "BANK"){
+                cout << "\"BANK\" is a reserved name. Choose another name.\n";
+                continue;
+            }
+            
+            // names should be one word so check for more (spaces break the save file and commands)
+            bool hasSpace = false;
+            for( char c : name){
+                if(c == ' ' || c == '\t'){
+                    hasSpace = true;
+                    break;
+                }
+            }
+            if(hasSpace){
+                cout << "Name cannot contain spaces or tabs. Choose another name (single-word only).\n";
+                continue;
+            }
 
             bool duplicate = false;
 
