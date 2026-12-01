@@ -10,7 +10,7 @@ class GoToTims : public UnownableProperty{
   int timsIndex;
   public:
     // timsIndex is 30 by default, but this is changeable either here or in Board when constructing the square
-    GoToTims(const std::string& name, int index, int timsIndex = 30);
+    GoToTims(const std::string& name, int index, int timsIndex = 10);
     // Use game to send p to TimsLine, set p's inTimsLine to true
     void landOn(Player& p, GameController& game) override;
 };

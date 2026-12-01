@@ -108,6 +108,25 @@ void GameController::initNewGame() {
                 cout << "Name cannot be empty.\n";
                 continue;
             }
+            
+            //BANK is reserved so player cannot choose this name
+            if(name == "BANK"){
+                cout << "\"BANK\" is a reserved name. Choose another name.\n";
+                continue;
+            }
+            
+            // names should be one word so check for more (spaces break the save file and commands)
+            bool hasSpace = false;
+            for( char c : name){
+                if(c == ' ' || c == '\t'){
+                    hasSpace = true;
+                    break;
+                }
+            }
+            if(hasSpace){
+                cout << "Name cannot contain spaces or tabs. Choose another name (single-word only).\n";
+                continue;
+            }
 
             bool duplicate = false;
 
@@ -473,7 +492,7 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
     board->getSquare(player.getPosition()).landOn(player, *this);
 
     //--CHECK WHETHER PLAYER CAN ROLL AGAIN--
-    if (player.isInTimsLine() || inDebtState || inTuitionDecision) {
+    if (player.isBankrupt() || player.isInTimsLine() || inDebtState || inTuitionDecision) {
         hasRolledThisTurn = true;
     }
     else if (doubles) {
@@ -513,6 +532,8 @@ void GameController::nextTurn() {
     while (players[currentPlayerIndex]->isBankrupt() && checked < static_cast<int>(players.size()));
     //Reset turn for next player
     hasRolledThisTurn = false;
+    dice->resetStreak(); // doubles count starts fresh for the next player
+
     printMessage("It is now " + players[currentPlayerIndex]->getName() + "'s turn.");
 
     //checking if we've checked all players without finding active one
