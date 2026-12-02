@@ -54,13 +54,22 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
   int total = dice.roll();
 
   if(dice.isDoubles()){
-    // Player is now free
-    dice.resetStreak(); // No bonus roll
+    //player is now free
+    dice.resetStreak();
     p.setInTimsLine(false);
     p.setTurnsInTimsLine(0);
 
     Board& board = game.getBoard();
-    board.movePlayer(p, total);
+
+    board.movePlayer(p, total, false);
+
+    //Print the updated board before any other roll messages
+    game.printBoard();
+
+    cout << p.getName() << " rolled "
+         << dice.getDie1() << " and " << dice.getDie2()
+         << " and escaped Tims Line!\n";
+
     board.getSquare(p.getPosition()).landOn(p, game);
     return false;
   }
@@ -70,8 +79,15 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
   int turns = p.getTurnsInTimsLine() + 1;
   p.setTurnsInTimsLine(turns);
 
-  if(turns < maxTurnsInLine){
-    return false; // Player did not leave tims, roll is spent
+  if(turns < maxTurnsInLine){ //player did not roll doubles
+    game.printBoard();
+
+    cout << p.getName() << " rolled "
+         << dice.getDie1() << " and "
+         << dice.getDie2()
+         << " and remains in Tims Line.\n";
+
+    return false;
   }
 
   string forcedChoice = "pay";
@@ -87,9 +103,17 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
     p.setTurnsInTimsLine(0);
 
     Board& board = game.getBoard();
-    board.movePlayer(p, total);
+
+    board.movePlayer(p, total, false);
+
+    game.printBoard();
+
+    cout << p.getName() << " rolled "
+         << dice.getDie1() << " and " << dice.getDie2()
+         << " and used a Rim Cup to leave Tims Line.\n";
+
     board.getSquare(p.getPosition()).landOn(p, game);
-    return false; // No roll if forced
+    return false;
   }
 
   // 4. Pay $50 or resolve debt
@@ -107,7 +131,15 @@ bool TimsLine::turnInLine(Player& p, Dice& dice, RimCupManager& cups, GameContro
   p.setTurnsInTimsLine(0);
 
   Board& board = game.getBoard();
-  board.movePlayer(p, total);
+
+  board.movePlayer(p, total, false);
+
+  game.printBoard();
+
+  cout << p.getName() << " rolled "
+       << dice.getDie1() << " and " << dice.getDie2()
+       << " and paid $50 to leave Tims Line.\n";
+
   board.getSquare(p.getPosition()).landOn(p, game);
   return false; // No roll if forced
 }

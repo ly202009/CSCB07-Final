@@ -33,7 +33,7 @@ class Board : public Subject{
 
     // Move player p's position steps (positive or negative), resetting back to 0 if past 39 and adding collect OSAP
     // Resets to 39 if below 0
-    void movePlayer(Player& p, int steps);
+    void movePlayer(Player& p, int steps, bool announceOSAPMessage = true);
 
     // Set p's position to targetIndex with adding OSAP if collectOSAP is true and targetIndex <= p.position
     void sendPlayerTo(Player& p, int targetIndex, bool collectOSAP);

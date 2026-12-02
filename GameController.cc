@@ -16,6 +16,7 @@
 #include "CommandInterpreter.h"
 #include "TimsLine.h"
 #include "CampusBuilding.h"
+#include "CollectOSAP.h"
 
 using namespace std;
 
@@ -469,12 +470,16 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
     //--THREE CONSECUTIVE DOUBLES--
     if (doubles && dice->getDoublesStreak() == 3) {
 
-        cout << player.getName() << " rolled three consecutive doubles and goes to Tims Line!\n";
-
         player.setInTimsLine(true);
         player.setTurnsInTimsLine(0);
 
         board->sendPlayerTo(player, 10, false);
+
+        //print the updated board first
+        display->printBoard(cout);
+
+        //rrint the messages afterward
+        cout << player.getName() << " rolled three consecutive doubles and goes to Tims Line!\n";
 
         dice->resetStreak();
         hasRolledThisTurn = true;
@@ -483,11 +488,30 @@ void GameController::executeRoll(int d1, int d2, bool isTestingRoll) {
     }
 
     //--NORMAL MOVEMENT--
-    board->movePlayer(player, total);
+    int oldPosition = player.getPosition();
+
+    //Move the player without printing the OSAP message yet
+    //board now prints out first
+    board->movePlayer(player, total, false);
+
+    //always show updated board before any other roll/landing messages
+    display->printBoard(cout);
+
+    cout << player.getName() << " rolled "
+         << dice->getDie1() << " and " << dice->getDie2() << ".\n";
+
+    cout << "Total: " << total << "\n";
+
+    //OSAP msg
+    if (oldPosition + total >= 40) {
+        int osapPay = dynamic_cast<CollectOSAP&>(board->getSquare(0)).getPayout();
+
+        cout << player.getName()
+             << (player.getPosition() == 0 ? " landed on" : " passed")
+             << " Collect OSAP and received $" << osapPay << ".\n";
+    }
 
     printMessage(player.getName() + " moved to position " + to_string(player.getPosition()) + ".\n");
-
-    display->printBoard(cout);
 
     board->getSquare(player.getPosition()).landOn(player, *this);
 

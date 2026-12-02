@@ -9,6 +9,7 @@
 #include "Player.h"
 #include "Subject.h"
 #include "TextDisplay.h"
+#include "OwnableProperty.h"
 
 using namespace std;
 
@@ -82,6 +83,22 @@ ________________________________________________________________________________
 |        |        |        |        |        |        |        |        |        |        |        |
 |________|________|________|________|________|________|________|________|________|________|________|)";
 
+//Helper
+//Return the owner name for an ownable property, or an empty string if unowned
+string TextDisplay::formatOwner(int squareIndex) const {
+    if (squareIndex < 0 || squareIndex > 39) {
+        return "";
+    }
+
+    const auto* property =
+        dynamic_cast<const OwnableProperty*>(&board.getSquare(squareIndex));
+
+    if (!property || property->getOwner() == nullptr) {
+        return "";
+    }
+
+    return property->getOwner()->getName();
+}
 
 // Helper function to quickly fill up remaining slots of some set string size with filler
 // Similar to iomanip's setfill() but for strings
@@ -119,7 +136,22 @@ void TextDisplay::updateSquareCell(int squareIndex){
   }
 
   // Put tokens in
-  grid[x+SQUARE_CELL_HEIGHT-1].replace(y, SQUARE_CELL_WIDTH, fillIn(formatPlayersOnSquare(squareIndex), SQUARE_CELL_WIDTH, ' '));
+  // Display the property owner's name and player tokens
+  string ownerAndTokens = formatOwner(squareIndex);
+  string tokens = formatPlayersOnSquare(squareIndex);
+
+  if (!ownerAndTokens.empty()) {
+      //square is 8 chars wide
+      if (ownerAndTokens.length() > 6) {
+          ownerAndTokens = ownerAndTokens.substr(0, 6);
+      }
+
+      ownerAndTokens += tokens;
+  } else {
+      ownerAndTokens = tokens;
+  }
+
+  grid[x+SQUARE_CELL_HEIGHT-1].replace(y, SQUARE_CELL_WIDTH, fillIn(ownerAndTokens, SQUARE_CELL_WIDTH, ' '));
 
 }
 // Return a string with the number of improvements, improvements max out at 5
@@ -179,11 +211,19 @@ void TextDisplay::notify(const Subject& whoNotified){
 }
 
 // Output current board
-void TextDisplay::printBoard(ostream& out) const{
-  for(auto i : grid){
-    out << i << '\n';
-  }
-  out.flush();
+void TextDisplay::printBoard(ostream& out) const {
+    // Refresh all squares using the current ownership and player positions
+    auto* self = const_cast<TextDisplay*>(this);
+
+    for (int i = 0; i < 40; ++i) {
+        self->updateSquareCell(i);
+    }
+
+    for (auto i : grid) {
+        out << i << '\n';
+    }
+
+    out.flush();
 }
 // Print status or game message to out
 void TextDisplay::printMessage(ostream& out, const string& msg) const{

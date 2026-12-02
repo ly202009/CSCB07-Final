@@ -12,27 +12,60 @@ OwnableProperty::OwnableProperty(const std::string &name, int index, int purchas
 
 // -- LANDING --
 void OwnableProperty::landOn(Player &p, GameController &game) {
-    // if nobody owns it, ask the player to buy it. If they say no (or can't pay), auction it
+
+    // Property is unowned -> offer it for purchase
     if (owner == nullptr) {
         std::vector<std::string> choices{"yes", "no"};
 
-        std::string answer = game.promptChoice("Would you like to buy " + name + "? (Cost: $" + std::to_string(purchaseCost) + ")\nCurrent Balance: $" + std::to_string(p.getMoney()) + " (yes/no)", choices);
+        std::string answer = game.promptChoice(
+            "Would you like to buy " + name +
+            "? (Cost: $" + std::to_string(purchaseCost) +
+            ")\nCurrent Balance: $" + std::to_string(p.getMoney()) +
+            " (yes/no)",
+            choices
+        );
 
         if (answer == "yes" && p.payBank(purchaseCost)) {
             owner = &p;
             p.addProperty(*this);
+
+            std::cout << p.getName() << " purchased " << name
+                 << " for $" << purchaseCost << ".\n";
+
             return;
         }
-        game.getAuctionManager().startAuction(*this, game.getActivePlayersList(), game);
+
+        game.getAuctionManager().startAuction(
+            *this, game.getActivePlayersList(), game
+        );
         return;
     }
 
-    // Own property, or mortgaged: then no tuition.
-    if (owner == &p || mortgaged) return;
+    // No tuition if the player owns the property or it is mortgaged
+    if (owner == &p || mortgaged) {
+        return;
+    }
 
+    // Calculate tuition
     const Dice &dice = game.getDice();
-    int tuition = calculateTuition(dice.getDie1() + dice.getDie2(), game.getBoard());
-    if (!p.pay(tuition, *owner)) {
+
+    int tuition = calculateTuition(
+        dice.getDie1() + dice.getDie2(),
+        game.getBoard()
+    );
+
+    std::cout << p.getName() << " landed on " << name
+         << ", owned by " << owner->getName()
+         << ". Tuition: $" << tuition << ".\n";
+
+    // Transfer tuition to the property owner
+    if (p.pay(tuition, *owner)) {
+        std::cout << p.getName() << " paid $" << tuition
+             << " to " << owner->getName() << ".\n";
+    } else {
+        std::cout << p.getName() << " cannot afford the $"
+             << tuition << " tuition.\n";
+
         game.enterDebtLoop(p, *owner, tuition);
     }
 }

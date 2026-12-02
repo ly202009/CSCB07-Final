@@ -116,32 +116,47 @@ Board::Board(RimCupManager& cups){
 
 // Move player p's position steps (positive or negative), resetting back to 0 if past 39 and adding collect OSAP
 // Resets to 39 if below 0
-void Board::movePlayer(Player& p, int steps){
-  int newPos = p.getPosition() + steps;
-  while(newPos > 39){
-    newPos -= 40;
-    int osapPay = dynamic_cast<CollectOSAP&>(*(squares[0])).getPayout();
-    p.receive(osapPay);
-  }
-  while(newPos < 0){
-    newPos += 40;
-  }
+//NEW: added Collect OSAP message
+void Board::movePlayer(Player& p, int steps, bool announceOSAPMessage){
+    int newPos = p.getPosition() + steps;
 
-  p.setPosition(newPos);
-  notifyObservers();
+    while(newPos > 39){
+        newPos -= 40;
+
+        int osapPay = dynamic_cast<CollectOSAP&>(*(squares[0])).getPayout();
+        p.receive(osapPay);
+
+        if (announceOSAPMessage) {
+            cout << p.getName() << (newPos == 0 ? " landed on" : " passed")
+                 << " Collect OSAP and received $" << osapPay << ".\n";
+        }
+    }
+
+    while(newPos < 0){
+        newPos += 40;
+    }
+
+    p.setPosition(newPos);
+    notifyObservers();
 }
 
 // Set p's position to targetIndex with adding OSAP if collectOSAP is true and targetIndex < p.position
+//NEW: added collect OSAP msg
 void Board::sendPlayerTo(Player& p, int targetIndex, bool collectOSAP){
-  while(targetIndex > 39 || targetIndex < 0){ // Shift index until in 0-39 range
-    targetIndex += targetIndex> 39 ? -40 : 40;
-  }
-  if(collectOSAP && targetIndex < p.getPosition()){
-    int osapPay = dynamic_cast<CollectOSAP&>(*(squares[0])).getPayout();
-    p.receive(osapPay);
-  }
-  p.setPosition(targetIndex);
-  notifyObservers();
+    while(targetIndex > 39 || targetIndex < 0){
+        targetIndex += targetIndex > 39 ? -40 : 40;
+    }
+
+    if(collectOSAP && targetIndex < p.getPosition()){
+        int osapPay = dynamic_cast<CollectOSAP&>(*(squares[0])).getPayout();
+        p.receive(osapPay);
+
+        cout << p.getName() << (targetIndex == 0 ? " landed on" : " passed")
+             << " Collect OSAP and received $" << osapPay << ".\n";
+    }
+
+    p.setPosition(targetIndex);
+    notifyObservers();
 }
 
 // Returns true if each property in block is owned by owner.

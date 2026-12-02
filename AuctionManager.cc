@@ -2,6 +2,8 @@
 #include "OwnableProperty.h"
 #include "Player.h"
 #include "GameController.h"
+#include "Board.h"
+#include <iostream>
 
 //ctor
 AuctionManager::AuctionManager() : currentHighBid{0}, currentWinner{nullptr} {}
@@ -59,6 +61,16 @@ void AuctionManager::startAuction(OwnableProperty &property, const std::vector<P
     currentWinner->payBank(currentHighBid);
     property.setOwner(*currentWinner);
     currentWinner->addProperty(property);
+
+    game.getBoard().notifyObservers();
+
+    std::cout << currentWinner->getName()
+         << " won the auction for "
+         << property.getName()
+         << " with a bid of $"
+         << currentHighBid << ".\n";
+
+    game.printBoard();
 }
 
 int AuctionManager::promptBidder(Player &bidder, int minBid, const std::string &propertyName, GameController &game){

@@ -21,6 +21,8 @@ class TextDisplay : public Observer{
   std::string formatImprovements(int count) const;
   // Return string of all player chars on current square
   std::string formatPlayersOnSquare(int squareIndex) const;
+  // Return string of the owner of the property
+  std::string formatOwner(int squareIndex) const;
 
   public:
     // Initialize display data with board and player data
