@@ -122,6 +122,7 @@ void Board::movePlayer(Player& p, int steps){
     newPos -= 40;
     int osapPay = dynamic_cast<CollectOSAP&>(*(squares[0])).getPayout();
     p.receive(osapPay);
+    cout << p.getName() << " passed Collect OSAP and received $" << osapPay << "!\n";
   }
   while(newPos < 0){
     newPos += 40;
@@ -139,6 +140,7 @@ void Board::sendPlayerTo(Player& p, int targetIndex, bool collectOSAP){
   if(collectOSAP && targetIndex < p.getPosition()){
     int osapPay = dynamic_cast<CollectOSAP&>(*(squares[0])).getPayout();
     p.receive(osapPay);
+    cout << p.getName() << " passed Collect OSAP and received $" << osapPay << "!\n";
   }
   p.setPosition(targetIndex);
   notifyObservers();

@@ -35,6 +35,9 @@ void OwnableProperty::landOn(Player &p, GameController &game) {
     if (!p.pay(tuition, *owner)) {
         game.enterDebtLoop(p, *owner, tuition);
     }
+    if(!p.isBankrupt()){
+        game.printMessage(p.getName() + " paid $" + std::to_string(tuition) + " to " + owner->getName() + ".");
+    }
 }
 
 // MORTAGes

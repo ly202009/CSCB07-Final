@@ -180,6 +180,8 @@ void GameController::initNewGame() {
         cout << name << " joined the game with token " << token << ".\n";
     }
 
+    board->notifyObservers();
+
 }
 
 

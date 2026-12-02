@@ -1,6 +1,7 @@
 #include "Player.h"
 #include "OwnableProperty.h"
 #include "GameController.h"
+#include "MonopolyBlock.h"
 
 
 //ctor
@@ -119,7 +120,43 @@ void Player::displayAssets(std::ostream &out) const {
     else{
         out << "\n";
         for(OwnableProperty *prop : ownedProperties){
-            out << "    " << prop->getName();
+            out << "    [";
+            switch(prop->getBlock()){
+                case MonopolyBlock::Heritage:
+                    out << "Heritage";
+                    break;
+                case MonopolyBlock::Culture:
+                    out << "Culture";
+                    break;
+                case MonopolyBlock::Outdoors:
+                    out << "Outdoors";
+                    break;
+                case MonopolyBlock::Core:
+                    out << "Core";
+                    break;
+                case MonopolyBlock::Learning:
+                    out << "Learning";
+                    break;
+                case MonopolyBlock::North:
+                    out << "North";
+                    break;
+                case MonopolyBlock::Community:
+                    out << "Community";
+                    break;
+                case MonopolyBlock::Flagship:
+                    out << "Flagship";
+                    break;
+                case MonopolyBlock::ResidenceBlock:
+                    out << "Residence";
+                    break;
+                case MonopolyBlock::AthleticBlock:
+                    out << "Athletic Facility";
+                    break;
+                default:
+                    out << "No Block";
+                    break;
+            }
+            out << "] " << prop->getName();
             if(prop->isMortgaged()){
                 out << " (mortgaged)";
             }
