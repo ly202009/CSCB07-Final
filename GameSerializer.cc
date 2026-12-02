@@ -244,7 +244,7 @@ bool GameSerializer::load(
         }
 
         OwnableProperty* prop = &game.board->getProperty(propName);
-        if(propOwner != "BANK"){
+        if(propOwner != "BANK" && !game.getPlayerByName(propOwner).isBankrupt()){
             prop->setOwner(game.getPlayerByName(propOwner)); // Owned by propOwner
             game.getPlayerByName(propOwner).addProperty(*prop);
         }else{
