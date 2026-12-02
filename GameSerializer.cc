@@ -58,7 +58,7 @@ bool GameSerializer::save(
     }
 
     // --- Write players info ---
-    file << game.getActivePlayersList().size() << endl; // numPlayers (only active ones)
+    file << game.players.size() << endl; // numPlayers (including bankrupt ones)
     for(int i = 0; i < static_cast<int>(game.players.size()); i++){
         // Get index of players by order of play from current player
         int currentIndex = (game.currentPlayerIndex + i);
@@ -69,9 +69,16 @@ bool GameSerializer::save(
         currentIndex %= static_cast<int>(game.players.size()); // Force currentIndex within bounds
 
         Player& p = *game.players[currentIndex];
-        if(p.isBankrupt()){ // Skip any players that are bankrupt
+
+        if(p.isBankrupt()){ // Save name, token, and position. Money is -1 and everything else should be 0.
+            file << p.getName() << " " // Name
+                 << p.getToken() << " " // Token char
+                 << "0 " // TimsCups
+                 << "-1 " // Money
+                 << p.getPosition() << " \n"; // Index position
             continue;
         }
+
         file << p.getName() << " " // Name
              << p.getToken() << " " // Token char
              << p.getRimCups() << " " // TimsCups
@@ -149,6 +156,7 @@ bool GameSerializer::load(
         int timsCups;
         int money;
         int position;
+        bool isBankrupt = false;
         if(!(file >> name >> token >> timsCups >> money >> position)){
             cerr << "Malformed player line in save file.\n";
             return false;
@@ -165,8 +173,8 @@ bool GameSerializer::load(
             cerr << "Player " << name <<" cannot start on Go To Tims.\n";
             return false;
         }
-        if(money < 0){
-            cerr << "Player " << name << " cannot have a negative balance of " << money << endl;
+        if(money < 0 && timsCups > 0){
+            cerr << "Player " << name << " cannot be bankrupt and have Tims Cups." << endl;
             return false;
         }
         if(timsCups < 0 ){
@@ -179,12 +187,17 @@ bool GameSerializer::load(
             return false;
         }
 
-        unique_ptr<Player> p = make_unique<Player>(name, token, money, position);
+        if(money < 0){ // Set bankrupt player balance to 0
+            money = 0;
+            isBankrupt = true;
+        }
+
+        unique_ptr<Player> p = make_unique<Player>(name, token, money, position, isBankrupt);
         game.rimCupManager->setPlayerCups(*p, timsCups);
 
         int turnsInTimsLine = 0;
         bool isInTimsLine = false;
-        if(position == 10){ // Player is in TimsLine
+        if(position == 10 && !isBankrupt){ // Player is in TimsLine and is not bankrupt, ow their corpse is just on the square for show anyways
             if(!(file >> isInTimsLine)){
                 cerr << "Invalid Tims Line flag for " << name << ".\n";
                 return false;
